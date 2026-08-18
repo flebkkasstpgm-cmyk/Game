@@ -988,4 +988,19 @@ document.addEventListener('DOMContentLoaded', () => {
         showScreen('lobby');
         updateLobbyUI();
     }
+
+    // Check URL parameters to auto-launch host lobby or reveal the host panel manually
+    const isHostParam = urlParams.get('host') === 'true';
+    const isShowHostParam = urlParams.get('showhost') === 'true';
+    
+    if (isHostParam) {
+        // Auto-launch Host lobby directly
+        handleCreateLobby();
+    } else {
+        if (isShowHostParam) {
+            const hostCard = document.querySelector('.host-card-setup');
+            if (hostCard) hostCard.classList.remove('hidden');
+        }
+        showScreen('landing');
+    }
 });
