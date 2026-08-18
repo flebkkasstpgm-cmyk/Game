@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GFleth Rocket Racing - สมรภูมิแข่งจรวด P2P</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- PeerJS for P2P connection -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- QRCodeJS for easy mobile scanning -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="stars-bg"></div>
+    <div class="nebula-bg"></div>
+
+    <div class="container">
+        <!-- 1. LANDING SCREEN -->
+        <section id="screen-landing" class="screen active">
+            <div class="logo-area">
+                <div class="rocket-icon-pulse">🚀</div>
+                <h1 class="game-title">GFleth<br><span>ROCKET RACING</span></h1>
+                <p class="game-subtitle">สงครามรัวนิ้วปล่อยจรวดไร้สาย (Serverless P2P)</p>
+            </div>
+
+            <div class="card landing-card">
+                <div class="form-group">
+                    <label for="input-nickname">ระบุชื่อเล่นของคุณ</label>
+                    <input type="text" id="input-nickname" placeholder="เช่น กัปตันนรินทร์..." maxlength="12">
+                </div>
+
+                <div class="action-buttons">
+                    <button id="btn-enter-arena" class="btn btn-primary btn-block">
+                        <span class="btn-icon">⚡</span> เข้าสู่สมรภูมิกลาง (ENTER ARENA)
+                    </button>
+                </div>
+            </div>
+            
+            <div class="info-footer">
+                <p>💡 พัฒนาด้วยระบบ WebRTC P2P สามารถเปิดเล่นร่วมกันผ่านเน็ตได้โดยไม่ต้องใช้เซิร์ฟเวอร์กลาง</p>
+            </div>
+        </section>
+
+        <!-- 2. LOBBY SCREEN -->
+        <section id="screen-lobby" class="screen">
+            <div class="header">
+                <button id="btn-lobby-back" class="btn-back">⬅ กลับ</button>
+                <h2>ห้องรอเตรียมพร้อม</h2>
+                <div class="status-badge" id="lobby-status-text">กำลังเชื่อมต่อ...</div>
+            </div>
+
+            <div class="lobby-grid">
+                <!-- ข้อมูลห้อง -->
+                <div class="card room-info-card">
+                    <h3>ข้อมูลห้องของคุณ</h3>
+                    <div class="room-id-display">
+                        <span class="label">รหัสห้อง</span>
+                        <div class="id-wrapper">
+                            <span id="text-room-id">GF-XXXX</span>
+                            <button id="btn-copy-link" class="btn-icon-only" title="คัดลอกลิงก์เชิญ">📋</button>
+                        </div>
+                    </div>
+                    
+                    <div class="qr-wrapper">
+                        <div id="qrcode"></div>
+                        <p class="qr-label">สแกน QR Code ด้วยมือถือเพื่อเข้าร่วมเล่น</p>
+                    </div>
+                </div>
+
+                <!-- รายชื่อผู้เล่น -->
+                <div class="card players-card">
+                    <div class="card-header">
+                        <h3>ผู้เล่นในห้อง (<span id="player-count">1</span>/8)</h3>
+                    </div>
+                    <div class="players-list-wrapper">
+                        <ul id="list-players">
+                            <!-- รายชื่อจะขึ้นตรงนี้ -->
+                        </ul>
+                    </div>
+                    
+                    <div class="lobby-actions">
+                        <button id="btn-start-game" class="btn btn-primary btn-block hidden">
+                            🚀 เริ่มการแข่งขัน!
+                        </button>
+                        <p class="lobby-waiting-msg" id="text-lobby-waiting">กำลังรอให้ผู้สร้างห้องกดเริ่มเกม...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. GAME SCREEN -->
+        <section id="screen-game" class="screen">
+            <!-- แผงบนสุด: คะแนน/สถานะการแข่งขัน -->
+            <div class="game-header">
+                <div class="room-indicator">ห้อง: <span id="game-room-id">GF-XXXX</span></div>
+                <div class="game-state-text" id="game-announcement">เตรียมตัวให้พร้อม...</div>
+                <div class="game-timer" id="game-countdown">5</div>
+            </div>
+
+            <!-- ส่วนของบอร์ดจำลองสนามแข่งขัน (Canvas-based Space Arena) -->
+            <div class="card track-card">
+                <div class="canvas-wrapper">
+                    <canvas id="game-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- ส่วนสำหรับปุ่มรัว Tap ของผู้เล่นแต่ละคน -->
+            <div class="controller-area">
+                <div class="overdrive-wrapper">
+                    <div class="overdrive-label">⚡ OVERDRIVE CORE STATUS</div>
+                    <div class="overdrive-bar-bg">
+                        <div id="overdrive-bar" class="overdrive-bar"></div>
+                    </div>
+                </div>
+
+                <div class="controller-stats">
+                    <div class="stat-box">
+                        <span class="stat-label">ความเร็วระบบขับเคลื่อน</span>
+                        <span class="stat-val" id="stat-speed">0 <small>km/h</small></span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">พิกัดความสูงวงโคจร</span>
+                        <span class="stat-val" id="stat-progress">0%</span>
+                    </div>
+                </div>
+                
+                <button id="btn-tap" class="btn-tap-rocket" disabled>
+                    <div class="tap-inner">
+                        <span class="tap-rocket-icon">⚡</span>
+                        <span class="tap-text">IGNITION!</span>
+                    </div>
+                    <div class="radial-glow-ring"></div>
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. RESULT SCREEN (LEADERBOARD) -->
+        <section id="screen-result" class="screen">
+            <div class="logo-area">
+                <span class="trophy-icon">🏆</span>
+                <h1 class="result-title">สิ้นสุดการแข่งขัน!</h1>
+                <p id="winner-announcement">ผู้ชนะคือ: <span>-</span></p>
+            </div>
+
+            <div class="card leaderboard-card">
+                <h3>ตารางสรุปผลการแข่งขัน</h3>
+                <ol id="leaderboard-list" class="leaderboard-list">
+                    <!-- โชว์อันดับตรงนี้ -->
+                </ol>
+
+                <div class="result-actions">
+                    <button id="btn-restart-game" class="btn btn-primary hidden">
+                        🔄 เล่นใหม่อีกครั้ง (Host)
+                    </button>
+                    <button id="btn-quit" class="btn btn-secondary">
+                        🚪 ออกจากห้อง
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- JS Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>
