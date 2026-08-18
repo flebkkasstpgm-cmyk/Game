@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GFleth Rocket Racing - สมรภูมิแข่งจรวด P2P</title>
+    <title>GFleth Party Game Hub - สมรภูมิปาร์ตี้ P2P บนมือถือ</title>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,28 +18,29 @@
     
     <!-- PeerJS for P2P connection -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <!-- QRCodeJS for easy mobile scanning -->
+    <!-- QRCodeJS for easy mobile scanning (Fallback support) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Canvas Confetti Library for Victory Celebration on Mobile -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 </head>
 <body>
     <div class="stars-bg"></div>
     <div class="nebula-bg"></div>
 
     <div class="container">
-        <!-- 1. LANDING SCREEN -->
+        <!-- 1. LANDING SCREEN (กรอกชื่อและรหัสห้องเพื่อเชื่อมต่อ) -->
         <section id="screen-landing" class="screen active">
             <div class="logo-area">
                 <div class="rocket-icon-pulse">🚀</div>
-                <h1 class="game-title">GFleth<br><span>ROCKET RACING</span></h1>
-                <p class="game-subtitle">สงครามรัวนิ้วปล่อยจรวดแนวตั้ง (Serverless P2P)</p>
+                <h1 class="game-title">GFleth<br><span>GAME PORTAL</span></h1>
+                <p class="game-subtitle">สงครามปาร์ตี้เชื่อมต่อไร้เซิร์ฟเวอร์ (P2P Client)</p>
             </div>
 
             <div class="landing-grid">
-                <!-- ฝั่งผู้เล่น -->
-                <div class="card landing-card player-card-setup">
-                    <h3>🎮 สำหรับผู้เล่น (Player)</h3>
+                <div class="card">
+                    <h3 style="margin-bottom: 12px; font-family: var(--font-game); font-size: 1.1rem; color: var(--accent);">🎮 กรอกข้อมูลผู้เล่นเพื่อเข้าสู่ห้อง</h3>
                     <div class="form-group">
-                        <label for="input-nickname">ระบุชื่อเล่นของคุณ</label>
+                        <label for="input-nickname">ชื่อเล่นของคุณ (สูงสุด 12 ตัวอักษร)</label>
                         <input type="text" id="input-nickname" placeholder="เช่น กัปตันนรินทร์..." maxlength="12">
                     </div>
                     <div class="form-group">
@@ -47,162 +48,233 @@
                         <input type="text" id="input-room-id" value="GFLETH" placeholder="รหัสห้อง" readonly>
                     </div>
                     <button id="btn-join-lobby" class="btn btn-primary btn-block">
-                        🚀 เข้าร่วมห้องเตรียมพร้อม (JOIN)
-                    </button>
-                </div>
-
-                <!-- ฝั่งหน้าจอกลาง -->
-                <div class="card landing-card host-card-setup hidden">
-                    <h3>📺 สำหรับจอกลาง (Host / Projector)</h3>
-                    <p class="host-desc">เปิดหน้าจอนี้ค้างไว้บนโปรเจกเตอร์หรือทีวีในห้อง เพื่อแสดงผลคะแนนและอันดับการแข่งขันสดแบบเรียลไทม์</p>
-                    <button id="btn-create-lobby" class="btn btn-secondary btn-block">
-                        🖥️ เปิดหน้าจอกลาง (CREATE LOBBY)
+                        🚀 เข้าร่วมปาร์ตี้ (JOIN LOBBY)
                     </button>
                 </div>
             </div>
             
-            <div class="info-footer">
-                <p>💡 สแกนเข้าร่วมเล่นได้ทันที รหัสห้องถูกล็อกไว้ตายตัวตลอดเวลาเพื่อให้ทุกคนเข้าห้องเตรียมพร้อมได้ง่าย</p>
+            <!-- การ์ดตัวเลือกลับสำหรับเปิดโฮสต์บน index.html (ถ้าใช้ showhost=true) -->
+            <div class="card host-card-setup hidden" style="margin-top: 10px;">
+                <h3>📺 สำหรับจอกลาง (Host / Projector)</h3>
+                <p class="host-desc" style="font-size: 0.8rem; margin-bottom: 10px;">เปิดหน้าจอนี้ค้างไว้บนโปรเจกเตอร์เพื่อแสดงผลไลฟ์สดคะแนน</p>
+                <button id="btn-create-lobby" class="btn btn-secondary btn-block">
+                    🖥️ เปิดหน้าจอกลาง (CREATE LOBBY)
+                </button>
+            </div>
+            
+            <div style="text-align: center; font-size: 0.75rem; color: var(--text-muted); margin-top: 16px;">
+                <p>💡 สแกนเข้าร่วมได้ทันที ระบบจะต่อคิวและเปลี่ยนโหมดเกมตามจอกลางอัตโนมัติ</p>
             </div>
         </section>
 
-        <!-- 2. LOBBY SCREEN -->
+        <!-- 2. LOBBY SCREEN (หน้ารอแอดมินเลือก/เริ่มเกม) -->
         <section id="screen-lobby" class="screen">
             <div class="header">
-                <button id="btn-lobby-back" class="btn-back">⬅ กลับ</button>
-                <h2>ห้องรอเตรียมพร้อม</h2>
-                <div class="status-badge" id="lobby-status-text">กำลังเชื่อมต่อ...</div>
+                <button id="btn-lobby-back" class="btn-back">🚪 ออก</button>
+                <h2>ปาร์ตี้ล็อบบี้</h2>
+                <div class="status-badge" id="lobby-status-text">เชื่อมต่อสำเร็จ</div>
             </div>
 
-            <div class="lobby-grid">
-                <!-- ข้อมูลห้อง -->
-                <div class="card room-info-card">
-                    <h3>ข้อมูลห้องของคุณ</h3>
-                    <div class="room-id-display">
-                        <span class="label">รหัสห้อง</span>
-                        <div class="id-wrapper">
-                            <span id="text-room-id">GF-XXXX</span>
-                            <button id="btn-copy-link" class="btn-icon-only" title="คัดลอกลิงก์เชิญ">📋</button>
-                        </div>
-                    </div>
-                    
-                    <div class="qr-wrapper">
-                        <div id="qrcode"></div>
-                        <p class="qr-label">สแกน QR Code ด้วยมือถือเพื่อเข้าร่วมเล่น</p>
-                    </div>
+            <div class="card" style="text-align: center; padding: 24px 16px;">
+                <div style="font-size: 3rem; margin-bottom: 10px; animation: pulse 1.5s infinite alternate;">🎮</div>
+                <h3 id="player-welcome-title" style="margin-bottom: 6px;">ยินดีต้อนรับ!</h3>
+                <p style="color: var(--accent); font-weight: 600; margin-bottom: 12px;">ห้อง: GFLETH</p>
+                
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 12px; border: 1px dashed rgba(255,255,255,0.06); margin-bottom: 16px;">
+                    <p style="font-size: 0.85rem; color: var(--text-muted);" id="lobby-instruction">กำลังรอผู้จัดงานสลับโหมดและเริ่มการแข่งขัน...</p>
                 </div>
 
-                <!-- รายชื่อผู้เล่น -->
-                <div class="card players-card">
-                    <div class="card-header">
-                        <h3>ผู้เล่นในห้อง (<span id="player-count">1</span>/8)</h3>
-                    </div>
-                    <div class="players-list-wrapper">
-                        <ul id="list-players">
-                            <!-- รายชื่อจะขึ้นตรงนี้ -->
-                        </ul>
-                    </div>
-                    
-                    <div class="lobby-actions">
-                        <button id="btn-start-game" class="btn btn-primary btn-block hidden">
-                            🚀 เริ่มการแข่งขัน!
-                        </button>
-                        <p class="lobby-waiting-msg" id="text-lobby-waiting">กำลังรอให้ผู้สร้างห้องกดเริ่มเกม...</p>
-                    </div>
+                <div class="lobby-actions">
+                    <p class="lobby-waiting-msg">หน้าจอจะถูกเปลี่ยนโหมดเกมตามที่แอดมินสลัดทันที ไม่ต้องกดรีเฟรช</p>
+                </div>
+            </div>
+            
+            <!-- ข้อมูลรายชื่อผู้เล่นที่จอยด้วยกัน (ไว้แอบดู) -->
+            <div class="card">
+                <div class="lobby-header-bar">
+                    <h3>เพื่อนร่วมสมรภูมิ (<span id="player-count">0</span> คน)</h3>
+                </div>
+                <div class="players-list-wrapper" style="min-height: 120px; max-height: 180px;">
+                    <ul id="list-players">
+                        <!-- รายชื่อผู้เล่นคนอื่น -->
+                    </ul>
                 </div>
             </div>
         </section>
 
-        <!-- 3. GAME SCREEN -->
-        <section id="screen-game" class="screen">
-            <!-- แผงบนสุด: คะแนน/สถานะการแข่งขัน -->
+        <!-- 3. CONTROLLER SCREEN: ROCKET RACING (เคาะแข่งจรวด) -->
+        <section id="screen-controller-rocket" class="screen">
             <div class="game-header">
-                <div class="room-indicator">ห้อง: <span id="game-room-id">GF-XXXX</span></div>
-                <div class="game-state-text" id="game-announcement">เตรียมตัวให้พร้อม...</div>
-                <div class="game-timer" id="game-countdown">5</div>
+                <div class="room-indicator">จรวดของคุณ: <span class="my-nickname-span">-</span></div>
+                <div class="game-state-text" id="rocket-announcement">เตรียมรัวนิ้ว!</div>
+                <div class="game-timer" id="rocket-countdown">5</div>
             </div>
 
-            <!-- ส่วนของบอร์ดจำลองสนามแข่งขัน (Canvas-based Space Arena) และ Leaderboard Sidebar สำหรับ Host -->
-            <div class="game-layout">
-                <div class="track-area">
-                    <div class="card track-card">
-                        <div class="canvas-wrapper">
-                            <canvas id="game-canvas"></canvas>
+            <div class="card" style="margin-bottom: 12px;">
+                <div class="controller-area">
+                    <div class="overdrive-wrapper">
+                        <div class="overdrive-label">⚡ OVERDRIVE CORE STATUS (ความเร่งสะสม)</div>
+                        <div class="overdrive-bar-bg">
+                            <div id="overdrive-bar" class="overdrive-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="controller-stats">
+                        <div class="stat-box">
+                            <span class="stat-label">ความเร็วเคาะ</span>
+                            <span class="stat-val" id="stat-speed">0 <small>km/h</small></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">อันดับสด</span>
+                            <span class="stat-val" id="stat-rank"># -</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">คะแนนเคาะ</span>
+                            <span class="stat-val" id="stat-progress">0</span>
                         </div>
                     </div>
                 </div>
-                
-                <div id="host-leaderboard-sidebar" class="card leaderboard-sidebar hidden">
-                    <h3>อันดับผู้เล่นเรียลไทม์</h3>
-                    <div class="sidebar-list-wrapper">
-                        <ul id="sidebar-leaderboard-list">
-                            <!-- อันดับเรียลไทม์จะอัปเดตตรงนี้ -->
-                        </ul>
-                    </div>
-                </div>
             </div>
 
-            <!-- ส่วนสำหรับปุ่มรัว Tap ของผู้เล่นแต่ละคน -->
-            <div class="controller-area">
-                <div class="overdrive-wrapper">
-                    <div class="overdrive-label">⚡ OVERDRIVE CORE STATUS</div>
-                    <div class="overdrive-bar-bg">
-                        <div id="overdrive-bar" class="overdrive-bar"></div>
-                    </div>
-                </div>
-
-                <div class="controller-stats">
-                    <div class="stat-box">
-                        <span class="stat-label">ความเร็วการเคาะ</span>
-                        <span class="stat-val" id="stat-speed">0 <small>km/h</small></span>
-                    </div>
-                    <div class="stat-box">
-                        <span class="stat-label">อันดับของคุณ</span>
-                        <span class="stat-val" id="stat-rank"># -</span>
-                    </div>
-                    <div class="stat-box">
-                        <span class="stat-label">คะแนนการเคาะ</span>
-                        <span class="stat-val" id="stat-progress">0</span>
-                    </div>
-                </div>
-                
+            <!-- ปุ่มเคาะยักษ์แบบเต็มจอแนวตั้ง (Touch-optimized) -->
+            <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center; min-height: 250px;">
                 <button id="btn-tap" class="btn-tap-rocket" disabled>
                     <div class="tap-inner">
                         <span class="tap-rocket-icon">⚡</span>
                         <span class="tap-text">IGNITION!</span>
                     </div>
-                    <div class="radial-glow-ring"></div>
                 </button>
             </div>
         </section>
 
-        <!-- 4. RESULT SCREEN (LEADERBOARD) -->
+        <!-- 4. CONTROLLER SCREEN: BINGO PARTY (ตารางการ์ดบิงโก) -->
+        <section id="screen-controller-bingo" class="screen">
+            <div class="game-header">
+                <div class="room-indicator">บิงโก: <span class="my-nickname-span">-</span></div>
+                <div class="game-state-text" id="bingo-announcement" style="color: var(--neon-gold);">ลุ้นเลขบิงโก!</div>
+                <div class="game-timer" id="bingo-drawn-ball">-</div>
+            </div>
+
+            <!-- กระดานบิงโก 5x5 -->
+            <div class="card bingo-card-container" style="padding: 10px;">
+                <div class="bingo-card-grid" id="bingo-card-board">
+                    <!-- จะขึ้นบอร์ดสุ่มตัวเลขแถว B I N G O -->
+                </div>
+            </div>
+
+            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <!-- แผงประวัติเลขบิงโกล่าสุด -->
+                <div class="card" style="padding: 10px; margin-bottom: 0; text-align: center;">
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">
+                        เลขออกล่าสุด: <span id="bingo-last-numbers-text" style="color: #fff; font-weight: bold; font-family: var(--font-game); letter-spacing: 1px;">ยังไม่ออก</span>
+                    </p>
+                </div>
+                
+                <!-- ปุ่มเคลมบิงโก -->
+                <button id="btn-bingo-claim" class="btn btn-accent btn-block" style="font-size: 1.15rem; padding: 16px;" disabled>
+                    🏆 BINGO! (กดเคลมชัยชนะ)
+                </button>
+            </div>
+        </section>
+
+        <!-- 5. CONTROLLER SCREEN: QUIZ CHALLENGE (ตอบคำถามช้อยส์) -->
+        <section id="screen-controller-quiz" class="screen">
+            <div class="game-header">
+                <div class="room-indicator">คำถามข้อที่: <span id="quiz-question-index-label">-</span></div>
+                <div class="game-state-text" id="quiz-announcement">กรุณารอกดตอบคำถาม...</div>
+                <div class="game-timer" id="quiz-countdown">15</div>
+            </div>
+
+            <div class="card" style="text-align: center; padding: 14px; margin-bottom: 12px;">
+                <p id="quiz-prompt-label" style="font-weight: 600; font-size: 1rem; line-height: 1.4;">โจทย์จะปรากฏบนหน้าจอโปรเจกเตอร์หลัก</p>
+                <p id="quiz-feedback-label" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">แตะเลือกตัวเลือกที่ถูกต้องให้เร็วที่สุด!</p>
+            </div>
+
+            <!-- ช้อยส์สี่สี ขนาดใหญ่เต็มจอสัมผัส -->
+            <div class="quiz-controller-grid">
+                <button class="quiz-btn quiz-btn-a" data-option="A">
+                    <span>A</span>
+                    <span class="quiz-btn-subtext">สีแดง</span>
+                </button>
+                <button class="quiz-btn quiz-btn-b" data-option="B">
+                    <span>B</span>
+                    <span class="quiz-btn-subtext">สีน้ำเงิน</span>
+                </button>
+                <button class="quiz-btn quiz-btn-c" data-option="C">
+                    <span>C</span>
+                    <span class="quiz-btn-subtext">สีเหลือง</span>
+                </button>
+                <button class="quiz-btn quiz-btn-d" data-option="D">
+                    <span>D</span>
+                    <span class="quiz-btn-subtext">สีเขียว</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 6. CONTROLLER SCREEN: FAST BUZZ! (แย่งกันกดสัญญาณ) -->
+        <section id="screen-controller-buzz" class="screen">
+            <div class="game-header">
+                <div class="room-indicator">โหมด: Fast Buzz!</div>
+                <div class="game-state-text" id="buzz-state-label">สแตนด์บายปุ่มสัญญาณ...</div>
+                <div class="game-timer" id="buzz-rank-badge">-</div>
+            </div>
+
+            <!-- ปุ่ม Buzz ยักษ์ตรงกลางจอมือถือ -->
+            <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px;">
+                <button id="btn-buzz" class="buzz-giant-btn" disabled>
+                    <span class="buzz-icon">🚨</span>
+                    <span class="buzz-label">BUZZ!</span>
+                </button>
+                
+                <p id="buzz-info-msg" style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 20px; font-style: italic;">
+                    รอสัญญาณปล่อยจากจอกลาง แล้วแย่งกันกดปุ่มสีแดง!
+                </p>
+            </div>
+        </section>
+
+        <!-- 7. CONTROLLER SCREEN: LUCKY WHEEL (วงล้อเสี่ยงทาย) -->
+        <section id="screen-controller-wheel" class="screen">
+            <div class="game-header">
+                <div class="room-indicator">ผู้โชคดี: <span class="my-nickname-span">-</span></div>
+                <div class="game-state-text">โหมด: สุ่มวงล้อ</div>
+                <div class="game-timer">🎁</div>
+            </div>
+
+            <div class="card" style="text-align: center; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px;">
+                <div id="wheel-status-icon" style="font-size: 4rem; animation: floatAnim 2s infinite alternate;">🎡</div>
+                <h2 id="wheel-player-status" style="font-family: var(--font-game); font-weight: 900; color: #fff;">ร่วมลุ้นของรางวัล!</h2>
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 16px; border: 1px dashed rgba(255,255,255,0.06); width: 100%;">
+                    <p style="font-size: 0.9rem; color: var(--text-muted);" id="wheel-player-instruction">
+                        กำลังดึงชื่อผู้เล่นจอยวงล้อบนจอกลาง... กรุณารอลุ้นผลวงล้อเสี่ยงโชคที่จอกลางใหญ่ครับ
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. RESULT SCREEN (กระดานสรุปคะแนนสะสมและประกาศผลผู้ชนะ) -->
         <section id="screen-result" class="screen">
             <div class="logo-area">
                 <span class="trophy-icon">🏆</span>
-                <h1 class="result-title">สิ้นสุดการแข่งขัน!</h1>
+                <h1 class="result-title">สิ้นสุดการแข่งขันปาร์ตี้!</h1>
                 <p id="winner-announcement">ผู้ชนะคือ: <span>-</span></p>
             </div>
 
             <div class="card leaderboard-card">
-                <h3>ตารางสรุปผลการแข่งขัน</h3>
+                <h3>ตารางคะแนนรวมสุดท้ายของผู้เล่น</h3>
                 <ol id="leaderboard-list" class="leaderboard-list">
-                    <!-- โชว์อันดับตรงนี้ -->
+                    <!-- แสดงอันดับคะแนนที่นี่ -->
                 </ol>
 
                 <div class="result-actions">
-                    <button id="btn-restart-game" class="btn btn-primary hidden">
-                        🔄 เล่นใหม่อีกครั้ง (Host)
-                    </button>
-                    <button id="btn-quit" class="btn btn-secondary">
-                        🚪 ออกจากห้อง
+                    <button id="btn-quit" class="btn btn-secondary btn-block">
+                        🚪 ออกจากห้องแข่งขัน
                     </button>
                 </div>
             </div>
         </section>
     </div>
 
-    <!-- JS Application Script -->
+    <!-- โหลดสคริปต์ควบคุมฝั่งมือถือผู้เล่น (P2P client logic สำหรับ 5 เกม) -->
     <script src="app.js"></script>
 </body>
 </html>
