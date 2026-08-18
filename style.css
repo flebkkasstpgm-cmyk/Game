@@ -787,6 +787,11 @@ input[type="text"]:focus {
     margin: 20px 0;
     padding-left: 0;
     list-style: none;
+    max-height: 300px;
+    overflow-y: auto;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 10px;
 }
 
 .leaderboard-list li {
@@ -846,4 +851,128 @@ input[type="text"]:focus {
     margin-top: 20px;
     font-size: 0.8rem;
     color: var(--text-muted);
+}
+
+/* --- Added custom styles for 120-player Swarm & Host layout --- */
+
+.landing-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+@media (min-width: 768px) {
+    .landing-grid {
+        grid-template-columns: 1.2fr 0.8fr;
+    }
+}
+
+.landing-card h3 {
+    font-family: var(--font-game);
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-bottom: 15px;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.1);
+    padding-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.host-card-setup {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.host-desc {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 20px;
+}
+
+.game-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+@media (min-width: 900px) {
+    .game-layout {
+        flex-direction: row;
+    }
+}
+
+.track-area {
+    flex: 1;
+    min-width: 0;
+}
+
+.leaderboard-sidebar {
+    width: 100%;
+    max-height: 400px;
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    padding: 15px;
+}
+
+@media (min-width: 900px) {
+    .leaderboard-sidebar {
+        width: 320px;
+        max-height: 400px;
+    }
+}
+
+.leaderboard-sidebar h3 {
+    font-family: var(--font-game);
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-bottom: 12px;
+    text-align: center;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+    padding-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.sidebar-list-wrapper {
+    flex: 1;
+    overflow-y: auto;
+}
+
+#sidebar-leaderboard-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#sidebar-leaderboard-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    border-left: 3px solid transparent;
+}
+
+#sidebar-leaderboard-list li.rank-1 {
+    border-left-color: #ffd700;
+    background: rgba(255, 215, 0, 0.06);
+    font-weight: bold;
+}
+
+#sidebar-leaderboard-list li.rank-2 {
+    border-left-color: #c0c0c0;
+    background: rgba(192, 192, 192, 0.04);
+}
+
+#sidebar-leaderboard-list li.rank-3 {
+    border-left-color: #cd7f32;
+    background: rgba(205, 127, 50, 0.04);
 }
