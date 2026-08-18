@@ -10,6 +10,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
     
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+    
     <!-- CSS Link -->
     <link rel="stylesheet" href="style.css">
     
@@ -38,9 +41,20 @@
                 </div>
 
                 <div class="action-buttons">
-                    <button id="btn-enter-arena" class="btn btn-primary btn-block">
-                        <span class="btn-icon">⚡</span> เข้าสู่สมรภูมิกลาง (ENTER ARENA)
+                    <button id="btn-create-lobby" class="btn btn-primary btn-block">
+                        <span class="btn-icon">⚡</span> สร้างห้องแข่งขันใหม่ (CREATE LOBBY)
                     </button>
+                    
+                    <div class="divider">
+                        <span>หรือเข้าร่วมด้วยรหัสห้อง</span>
+                    </div>
+                    
+                    <div class="join-group">
+                        <input type="text" id="input-room-id" placeholder="รหัสห้อง เช่น GF-1234" maxlength="7">
+                        <button id="btn-join-lobby" class="btn btn-secondary">
+                            เข้าร่วมห้อง (JOIN)
+                        </button>
+                    </div>
                 </div>
             </div>
             
