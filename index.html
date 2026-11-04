@@ -147,71 +147,83 @@
             </div>
         </section>
 
-        <!-- 4. CONTROLLER SCREEN: BINGO PARTY (ตารางการ์ดบิงโก) -->
-        <section id="screen-controller-bingo" class="screen">
+        <!-- 4. CONTROLLER SCREEN: CATCH IT! (เลื่อนตะกร้ารับของ) -->
+        <section id="screen-controller-catch" class="screen">
             <div class="game-header">
-                <div class="room-indicator">บิงโก: <span class="my-nickname-span">-</span></div>
-                <div class="game-state-text" id="bingo-announcement" style="color: var(--neon-gold);">ลุ้นเลขบิงโก!</div>
-                <div class="game-timer" id="bingo-drawn-ball">-</div>
+                <div class="room-indicator">ผู้เล่น: <span class="my-nickname-span">-</span></div>
+                <div class="game-state-text" id="catch-player-announcement">เตรียมรับของรางวัล!</div>
+                <div class="game-timer" id="catch-player-timer">60s</div>
             </div>
 
-            <!-- กระดานบิงโก 5x5 -->
-            <div class="card bingo-card-container" style="padding: 10px;">
-                <div class="bingo-card-grid" id="bingo-card-board">
-                    <!-- จะขึ้นบอร์ดสุ่มตัวเลขแถว B I N G O -->
+            <div class="card" style="padding: 10px; margin-bottom: 8px;">
+                <div class="catch-player-hud">
+                    <div class="stat-box">
+                        <span class="stat-label">คะแนน</span>
+                        <span class="stat-val" id="catch-player-score" style="color: var(--accent);">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">คอมโบ</span>
+                        <span class="stat-val" id="catch-player-combo" style="color: var(--neon-gold);">x0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">อันดับสด</span>
+                        <span class="stat-val" id="catch-player-rank"># -</span>
+                    </div>
                 </div>
             </div>
 
-            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
-                <!-- แผงประวัติเลขบิงโกล่าสุด -->
-                <div class="card" style="padding: 10px; margin-bottom: 0; text-align: center;">
-                    <p style="font-size: 0.8rem; color: var(--text-muted);">
-                        เลขออกล่าสุด: <span id="bingo-last-numbers-text" style="color: #fff; font-weight: bold; font-family: var(--font-game); letter-spacing: 1px;">ยังไม่ออก</span>
-                    </p>
+            <!-- พื้นที่เกม Catch Canvas ควบคุมด้วย Touch Drag -->
+            <div class="catch-canvas-container">
+                <canvas id="catch-player-canvas"></canvas>
+                <div class="catch-drag-hint" id="catch-drag-hint">
+                    <span>👈 แตะแล้วลากนิ้วไปมาซ้าย-ขวาเพื่อเลื่อนตะกร้า 👉</span>
                 </div>
-                
-                <!-- ปุ่มเคลมบิงโก -->
-                <button id="btn-bingo-claim" class="btn btn-accent btn-block" style="font-size: 1.15rem; padding: 16px;" disabled>
-                    🏆 BINGO! (กดเคลมชัยชนะ)
+            </div>
+        </section>
+
+        <!-- 4.5 CONTROLLER SCREEN: GALAGA '88 (สงครามอวกาศล่าแต้ม) -->
+        <section id="screen-controller-galaga" class="screen">
+            <div class="game-header">
+                <div class="room-indicator">นักบิน: <span class="my-nickname-span">-</span></div>
+                <div class="game-state-text" id="galaga-player-announcement">ยิงเอเลี่ยน! ห้ามยิง 👨‍🚀 เพื่อน / 💣 ระเบิด (ยิงผิดลดคะแนน!)</div>
+                <div class="game-timer" id="galaga-player-timer">60s</div>
+            </div>
+
+            <div class="card" style="padding: 10px; margin-bottom: 8px;">
+                <div class="catch-player-hud">
+                    <div class="stat-box">
+                        <span class="stat-label">คะแนน</span>
+                        <span class="stat-val" id="galaga-player-score" style="color: var(--accent);">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">คอมโบ</span>
+                        <span class="stat-val" id="galaga-player-combo" style="color: var(--neon-gold);">x0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">อันดับสด</span>
+                        <span class="stat-val" id="galaga-player-rank"># -</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- พื้นที่เกม Galaga Canvas -->
+            <div class="galaga-canvas-container">
+                <canvas id="galaga-player-canvas"></canvas>
+                <div class="catch-drag-hint" id="galaga-drag-hint">
+                    <span>👈 ลากยานยิงเอเลี่ยน | ห้ามยิง 👨‍🚀 เพื่อน (-30) / 💣 ระเบิด (-20) 👉</span>
+                </div>
+            </div>
+
+            <!-- ปุ่มยิงเลเซอร์ -->
+            <div class="galaga-controls-bar">
+                <button id="btn-galaga-fire" class="galaga-fire-btn">
+                    <span class="fire-icon">🔥</span>
+                    <span class="fire-label">FIRE LASER!</span>
                 </button>
             </div>
         </section>
 
-        <!-- 5. CONTROLLER SCREEN: QUIZ CHALLENGE (ตอบคำถามช้อยส์) -->
-        <section id="screen-controller-quiz" class="screen">
-            <div class="game-header">
-                <div class="room-indicator">คำถามข้อที่: <span id="quiz-question-index-label">-</span></div>
-                <div class="game-state-text" id="quiz-announcement">กรุณารอกดตอบคำถาม...</div>
-                <div class="game-timer" id="quiz-countdown">15</div>
-            </div>
-
-            <div class="card" style="text-align: center; padding: 14px; margin-bottom: 12px;">
-                <p id="quiz-prompt-label" style="font-weight: 600; font-size: 1rem; line-height: 1.4;">โจทย์จะปรากฏบนหน้าจอโปรเจกเตอร์หลัก</p>
-                <p id="quiz-feedback-label" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">แตะเลือกตัวเลือกที่ถูกต้องให้เร็วที่สุด!</p>
-            </div>
-
-            <!-- ช้อยส์สี่สี ขนาดใหญ่เต็มจอสัมผัส -->
-            <div class="quiz-controller-grid">
-                <button class="quiz-btn quiz-btn-a" data-option="A">
-                    <span>A</span>
-                    <span class="quiz-btn-subtext">สีแดง</span>
-                </button>
-                <button class="quiz-btn quiz-btn-b" data-option="B">
-                    <span>B</span>
-                    <span class="quiz-btn-subtext">สีน้ำเงิน</span>
-                </button>
-                <button class="quiz-btn quiz-btn-c" data-option="C">
-                    <span>C</span>
-                    <span class="quiz-btn-subtext">สีเหลือง</span>
-                </button>
-                <button class="quiz-btn quiz-btn-d" data-option="D">
-                    <span>D</span>
-                    <span class="quiz-btn-subtext">สีเขียว</span>
-                </button>
-            </div>
-        </section>
-
-        <!-- 6. CONTROLLER SCREEN: FAST BUZZ! (แย่งกันกดสัญญาณ) -->
+        <!-- 5. CONTROLLER SCREEN: FAST BUZZ! (แย่งกันกดสัญญาณ) -->
         <section id="screen-controller-buzz" class="screen">
             <div class="game-header">
                 <div class="room-indicator">โหมด: Fast Buzz!</div>
@@ -232,7 +244,7 @@
             </div>
         </section>
 
-        <!-- 7. CONTROLLER SCREEN: LUCKY WHEEL (วงล้อเสี่ยงทาย) -->
+        <!-- 6. CONTROLLER SCREEN: LUCKY WHEEL (วงล้อเสี่ยงทาย) -->
         <section id="screen-controller-wheel" class="screen">
             <div class="game-header">
                 <div class="room-indicator">ผู้โชคดี: <span class="my-nickname-span">-</span></div>
@@ -251,7 +263,7 @@
             </div>
         </section>
 
-        <!-- 8. RESULT SCREEN (กระดานสรุปคะแนนสะสมและประกาศผลผู้ชนะ) -->
+        <!-- 7. RESULT SCREEN (กระดานสรุปคะแนนสะสมและประกาศผลผู้ชนะ) -->
         <section id="screen-result" class="screen">
             <div class="logo-area">
                 <span class="trophy-icon">🏆</span>
@@ -274,7 +286,7 @@
         </section>
     </div>
 
-    <!-- โหลดสคริปต์ควบคุมฝั่งมือถือผู้เล่น (P2P client logic สำหรับ 5 เกม) -->
+    <!-- โหลดสคริปต์ควบคุมฝั่งมือถือผู้เล่น (P2P client logic สำหรับ 4 เกม) -->
     <script src="app.js"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const screens = {
         lobby: document.getElementById('screen-lobby'),
         rocket: document.getElementById('screen-game-rocket'),
-        bingo: document.getElementById('screen-game-bingo'),
-        quiz: document.getElementById('screen-game-quiz'),
+        catch: document.getElementById('screen-game-catch'),
+        galaga: document.getElementById('screen-game-galaga'),
         buzz: document.getElementById('screen-game-buzz'),
         wheel: document.getElementById('screen-game-wheel'),
         result: document.getElementById('screen-result')
@@ -27,27 +27,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const rocketCtx = rocketCanvas.getContext('2d');
     const rocketLeaderboard = document.getElementById('rocket-leaderboard-list');
 
-    // Bingo Party Elements
-    const btnBingoDraw = document.getElementById('btn-bingo-draw');
-    const btnBingoAuto = document.getElementById('btn-bingo-auto');
-    const bingoBallDisplay = document.getElementById('bingo-ball-display');
-    const bingoBallPlaceholder = document.getElementById('bingo-ball-placeholder');
-    const bingoDrawnCount = document.getElementById('bingo-drawn-count');
-    const bingoDrawnGrid = document.getElementById('bingo-drawn-grid');
-    const bingoClaimList = document.getElementById('bingo-claim-list');
-    const bingoWinnerCount = document.getElementById('bingo-winner-count');
-    const bingoAnnouncement = document.getElementById('bingo-announcement');
+    // Catch It Elements (Live Top 3 Stages)
+    const catchTimer = document.getElementById('catch-timer');
+    const catchAnnouncement = document.getElementById('catch-announcement');
+    const catchLeaderboard = document.getElementById('catch-leaderboard-list');
+    const stageNames = [
+        document.getElementById('stage-name-0'),
+        document.getElementById('stage-name-1'),
+        document.getElementById('stage-name-2')
+    ];
+    const stageScores = [
+        document.getElementById('stage-score-0'),
+        document.getElementById('stage-score-1'),
+        document.getElementById('stage-score-2')
+    ];
+    const stageCanvases = [
+        document.getElementById('catch-canvas-0'),
+        document.getElementById('catch-canvas-1'),
+        document.getElementById('catch-canvas-2')
+    ];
+    const stageContexts = stageCanvases.map(c => c ? c.getContext('2d') : null);
 
-    // Quiz Challenge Elements
-    const quizQuestionNum = document.getElementById('quiz-question-num');
-    const quizTimer = document.getElementById('quiz-timer');
-    const quizQuestionText = document.getElementById('quiz-question-text');
-    const quizQuestionDesc = document.getElementById('quiz-question-desc');
-    const quizAnsweredCount = document.getElementById('quiz-answered-count');
-    const quizTotalPlayers = document.getElementById('quiz-total-players');
-    const btnQuizReveal = document.getElementById('btn-quiz-reveal');
-    const btnQuizNext = document.getElementById('btn-quiz-next');
-    const btnQuizEnd = document.getElementById('btn-quiz-end');
+    // Galaga '88 Elements (Live Top 3 Stages)
+    const galagaTimer = document.getElementById('galaga-timer');
+    const galagaAnnouncement = document.getElementById('galaga-announcement');
+    const galagaLeaderboard = document.getElementById('galaga-leaderboard-list');
+    const galagaStageNames = [
+        document.getElementById('galaga-stage-name-0'),
+        document.getElementById('galaga-stage-name-1'),
+        document.getElementById('galaga-stage-name-2')
+    ];
+    const galagaStageScores = [
+        document.getElementById('galaga-stage-score-0'),
+        document.getElementById('galaga-stage-score-1'),
+        document.getElementById('galaga-stage-score-2')
+    ];
+    const galagaStageCanvases = [
+        document.getElementById('galaga-canvas-0'),
+        document.getElementById('galaga-canvas-1'),
+        document.getElementById('galaga-canvas-2')
+    ];
+    const galagaStageContexts = galagaStageCanvases.map(c => c ? c.getContext('2d') : null);
 
     // Fast Buzz Elements
     const buzzAnnouncement = document.getElementById('buzz-announcement');
@@ -84,27 +104,57 @@ document.addEventListener('DOMContentLoaded', () => {
     let connections = [];
     let players = {}; // peerId -> { nickname, progress, ready, score, answers: {}, scores: {} }
     
-    let activeGameMode = 'rocket'; // 'rocket', 'bingo', 'quiz', 'buzz', 'wheel'
+    let activeGameMode = 'rocket'; // 'rocket', 'catch', 'buzz', 'wheel'
     let gameActive = false;
-    let gameTimer = 180;
-    
-    // Quiz Questions Pool
-    const QUIZ_QUESTIONS = [
-        { q: "ถ้าชาร์จแบตเตอรี่โทรศัพท์มือถือไว้ที่ 99% เป็นเวลา 1 ชั่วโมง ไฟจะวิ่งไปไหน?", a: ["วิ่งหนีออกนอกแบต", "กลายเป็นกระแสคาร์บอน", "ชาร์จสะสมเกินขีดจำกัด", "ระบบจะตัดกระแสไฟเพื่อความปลอดภัย"], c: 3, desc: "ระบบชิปควบคุมประจุไฟสมัยใหม่จะทำการตัดไฟเพื่อป้องกันความร้อนสูงสะสม" },
-        { q: "สีของดวงอาทิตย์หากมองจากชั้นบรรยากาศอวกาศที่แท้จริงคือสีใด?", a: ["เหลืองทองส้ม", "แดงเข้มกัมมันตรังสี", "ขาวบริสุทธิ์", "ขาวแกมน้ำเงินอ่อน"], c: 2, desc: "ในอวกาศไม่มีโมเลกุลอากาศคอยสะท้อนหักเหแสงดวงอาทิตย์ดวงอาทิตย์จึงส่องสว่างเป็นสีขาวสนิท" },
-        { q: "วันปีใหม่สากล (1 มกราคม) เป็นวันที่โลกโคจรอยู่จุดใดเมื่อเทียบกับระยะทางดวงอาทิตย์?", a: ["อยู่ระยะใกล้ดวงอาทิตย์ที่สุด", "อยู่ระยะไกลดวงอาทิตย์ที่สุด", "อยู่ตำแหน่งศูนย์สูตรสมดุลพอดี", "ไม่มีความเกี่ยวข้องกันทางดาราศาสตร์"], c: 0, desc: "ในเดือนมกราคม โลกของเราจะโคจรเข้าใกล้ดวงอาทิตย์ที่สุดในรอบปี (Perihelion) แปลกแต่จริง!" },
-        { q: "สัตว์ชนิดใดไม่มีสมอง และ ไม่มีหัวใจ แต่รอดชีวิตมาได้หลายล้านปี?", a: ["ดาวทะเล", "แมงกะพรุน", "ปลิงทะเลกึ่งโครงร่าง", "ฟองน้ำท่อแก้ว"], c: 1, desc: "แมงกะพรุนใช้เครือข่ายร่างแหประสาทส่งกระแสกระตุ้นผ่านทางผิวเซลล์กล้ามเนื้อโดยตรงโดยไม่ต้องมีสมองส่วนกลาง" },
-        { q: "ในการประเมินผลการทำงานปีนี้ เจ้านายอยากให้พนักงานทำสิ่งใดมากที่สุด?", a: ["รัวเคาะปล่อยจรวดชนะแอดมิน", "บิงโกฉลองรับของรางวัลใหญ่", "ตอบคำถามรวดเร็วและตลก", "ทำงานร่วมกันอย่างมีพลังและสนุกสนานไปด้วยกัน"], c: 3, desc: "การร่วมสนุก สร้างความสุขและสามัคคีคือของขวัญที่ดีที่สุดสำหรับปาร์ตี้ของทีมงานนรินทร์!" }
-    ];
-    let currentQuizIndex = 0;
-    let quizQuestionTimer = null;
-    let quizAnsCount = 0;
-    let quizAnswersReceived = {}; // peerId -> optionIndex
+    let gameTimer = 60;
 
-    // Bingo Game Variables
-    let bingoDrawnNumbers = [];
-    let bingoAutoInterval = null;
-    let bingoClaims = []; // Array of { peerId, nickname, time }
+    // Catch It Game Variables
+    let catchSeed = 0;
+    let catchPrng = null;
+    let catchItems = [];
+    let catchItemNextId = 1;
+    let catchSpawnTimer = 0;
+    let catchCountdownInterval = null;
+    let catchTimerInterval = null;
+    let catchAnimId = null;
+    let catchStagesState = [
+        { currentBasketX: 0.5, particles: [], floatingTexts: [], lastScore: 0 },
+        { currentBasketX: 0.5, particles: [], floatingTexts: [], lastScore: 0 },
+        { currentBasketX: 0.5, particles: [], floatingTexts: [], lastScore: 0 }
+    ];
+
+    const CATCH_ITEM_TYPES = [
+        { type: 'coin', symbol: '🪙', color: '#ffcc00', points: 10, comboInc: 1, weight: 35, speed: 0.32 },
+        { type: 'gift', symbol: '🎁', color: '#ff3366', points: 20, comboInc: 1, weight: 25, speed: 0.36 },
+        { type: 'star', symbol: '⭐', color: '#00f0ff', points: 50, comboInc: 2, weight: 15, speed: 0.40 },
+        { type: 'diamond', symbol: '💎', color: '#b026ff', points: 100, comboInc: 3, weight: 10, speed: 0.45 },
+        { type: 'bomb', symbol: '💣', color: '#ff0055', points: -30, comboInc: -999, isBad: true, weight: 10, speed: 0.38 },
+        { type: 'banana', symbol: '🍌', color: '#ffaa00', points: -10, comboInc: -999, isBad: true, weight: 10, speed: 0.35 }
+    ];
+
+    // Galaga '88 Game Variables (Host Side)
+    let galagaSeed = 0;
+    let galagaPrng = null;
+    let galagaEnemies = [];
+    let galagaNextEnemyId = 1;
+    let galagaSpawnTimer = 0;
+    let galagaCountdownInterval = null;
+    let galagaTimerInterval = null;
+    let galagaAnimId = null;
+    let galagaStagesState = [
+        { currentShipX: 0.5, dualFighter: false, particles: [], floatingTexts: [], lasers: [], lastScore: 0, stars: [] },
+        { currentShipX: 0.5, dualFighter: false, particles: [], floatingTexts: [], lasers: [], lastScore: 0, stars: [] },
+        { currentShipX: 0.5, dualFighter: false, particles: [], floatingTexts: [], lasers: [], lastScore: 0, stars: [] }
+    ];
+
+    const GALAGA_ENEMY_TYPES = [
+        { type: 'drone', symbol: '👾', name: 'Drone Bug', color: '#00f0ff', hp: 1, points: 10, speed: 0.22, weight: 45 },
+        { type: 'armored', symbol: '🛸', name: 'Armored Alien', color: '#ffcc00', hp: 3, points: 30, speed: 0.16, weight: 22 },
+        { type: 'boss', symbol: '👑', name: 'Boss Galaga', color: '#ff0055', hp: 5, points: 100, speed: 0.11, weight: 12 },
+        { type: 'powerup', symbol: '🌟', name: 'Dual Fighter Capsule', color: '#00ff88', hp: 1, points: 50, speed: 0.18, weight: 9, isPowerUp: true },
+        { type: 'friendly', symbol: '👨‍🚀', name: 'Friendly Astronaut', color: '#38ef7d', hp: 1, points: -30, speed: 0.13, weight: 16, isFriendly: true },
+        { type: 'mine', symbol: '💣', name: 'Space Mine', color: '#ff0844', hp: 1, points: -20, speed: 0.15, weight: 14, isMine: true }
+    ];
 
     // Fast Buzz Game Variables
     let buzzQueue = []; // Array of { peerId, nickname, delta }
@@ -149,15 +199,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
-
-    // Bingo Events
-    btnBingoDraw.addEventListener('click', drawBingoNumber);
-    btnBingoAuto.addEventListener('click', toggleBingoAuto);
-
-    // Quiz Events
-    btnQuizReveal.addEventListener('click', revealQuizAnswer);
-    btnQuizNext.addEventListener('click', nextQuizQuestion);
-    btnQuizEnd.addEventListener('click', endQuizGame);
 
     // Buzz Events
     btnBuzzReset.addEventListener('click', resetBuzzGame);
@@ -209,6 +250,12 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 resizeCanvas();
                 drawWheel(0);
+            }, 100);
+        }
+
+        if (screenKey === 'catch') {
+            setTimeout(() => {
+                resizeCanvas();
             }, 100);
         }
     }
@@ -310,14 +357,12 @@ document.addEventListener('DOMContentLoaded', () => {
             clearInterval(gameCountdownInterval);
             clearInterval(gameTimerInterval);
             clearInterval(gameSyncInterval);
-            if (quizQuestionTimer) clearInterval(quizQuestionTimer);
-            if (bingoAutoInterval) {
-                clearInterval(bingoAutoInterval);
-                bingoAutoInterval = null;
-                btnBingoAuto.textContent = 'AUTO';
-                btnBingoAuto.classList.remove('btn-primary');
-                btnBingoAuto.classList.add('btn-accent');
-            }
+            clearInterval(catchCountdownInterval);
+            clearInterval(catchTimerInterval);
+            if (catchAnimId) cancelAnimationFrame(catchAnimId);
+            clearInterval(galagaCountdownInterval);
+            clearInterval(galagaTimerInterval);
+            if (galagaAnimId) cancelAnimationFrame(galagaAnimId);
             if (wheelAnimationFrame) cancelAnimationFrame(wheelAnimationFrame);
             stopGraphicsLoop();
 
@@ -341,6 +386,28 @@ document.addEventListener('DOMContentLoaded', () => {
             rocketCanvas.height = rect.height * (window.devicePixelRatio || 1);
             rocketCtx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
             initStars();
+        } else if (activeGameMode === 'catch') {
+            stageCanvases.forEach((canvas, idx) => {
+                if (canvas) {
+                    const rect = canvas.getBoundingClientRect();
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = rect.width * dpr;
+                    canvas.height = rect.height * dpr;
+                    const ctx = stageContexts[idx];
+                    if (ctx) ctx.scale(dpr, dpr);
+                }
+            });
+        } else if (activeGameMode === 'galaga') {
+            galagaStageCanvases.forEach((canvas, idx) => {
+                if (canvas) {
+                    const rect = canvas.getBoundingClientRect();
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = rect.width * dpr;
+                    canvas.height = rect.height * dpr;
+                    const ctx = galagaStageContexts[idx];
+                    if (ctx) ctx.scale(dpr, dpr);
+                }
+            });
         } else if (activeGameMode === 'wheel') {
             const rect = wheelCanvas.getBoundingClientRect();
             wheelCanvas.width = rect.width * (window.devicePixelRatio || 1);
@@ -403,9 +470,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     nickname: data.nickname,
                     progress: 0,
                     score: 0,
+                    combo: 0,
+                    basketX: 0.5,
+                    shipX: 0.5,
+                    dualFighter: false,
                     ready: true,
-                    bingoCard: null,
-                    scores: { rocket: 0, quiz: 0, buzz: 0, bingo: 0 }
+                    scores: { rocket: 0, catch: 0, galaga: 0, buzz: 0 }
                 };
             }
             broadcastState({ type: 'SYNC', players: players });
@@ -419,27 +489,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateRocketLeaderboard();
             }
         }
-        else if (data.type === 'CLAIM_BINGO') {
-            if (!gameActive || activeGameMode !== 'bingo') return;
-            // เช็คว่าเคยเคลมไปหรือยัง
-            if (!bingoClaims.some(c => c.peerId === senderPeerId)) {
-                bingoClaims.push({
-                    peerId: senderPeerId,
-                    nickname: players[senderPeerId].nickname,
-                    time: Date.now(),
-                    card: data.card
-                });
-                updateBingoClaimsUI();
+        else if (data.type === 'CATCH_UPDATE') {
+            if (!gameActive || activeGameMode !== 'catch') return;
+            if (players[senderPeerId]) {
+                players[senderPeerId].basketX = data.basketX;
+                players[senderPeerId].score = data.score;
+                players[senderPeerId].combo = data.combo;
+                updateCatchLeaderboard();
             }
         }
-        else if (data.type === 'QUIZ_ANSWER') {
-            if (!gameActive || activeGameMode !== 'quiz') return;
-            if (!quizAnswersReceived[senderPeerId]) {
-                quizAnswersReceived[senderPeerId] = data.option;
-                // บันทึกเวลาที่ใช้ตอบ
-                players[senderPeerId].quizTimeSpent = data.timeSpent;
-                quizAnsCount++;
-                updateQuizStatusUI();
+        else if (data.type === 'GALAGA_UPDATE') {
+            if (!gameActive || activeGameMode !== 'galaga') return;
+            if (players[senderPeerId]) {
+                players[senderPeerId].shipX = data.shipX;
+                players[senderPeerId].score = data.score;
+                players[senderPeerId].combo = data.combo;
+                players[senderPeerId].dualFighter = data.dualFighter;
+                updateGalagaLeaderboard();
             }
         }
         else if (data.type === 'BUZZ_PRESS') {
@@ -496,12 +562,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeGameMode === 'rocket') {
             showScreen('rocket');
             startRocketCountdown();
-        } else if (activeGameMode === 'bingo') {
-            showScreen('bingo');
-            startBingoGame();
-        } else if (activeGameMode === 'quiz') {
-            showScreen('quiz');
-            startQuizGame();
+        } else if (activeGameMode === 'catch') {
+            showScreen('catch');
+            startCatchCountdown();
+        } else if (activeGameMode === 'galaga') {
+            showScreen('galaga');
+            startGalagaCountdown();
         } else if (activeGameMode === 'buzz') {
             showScreen('buzz');
             startBuzzGame();
@@ -543,7 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function startRocketGamePlay() {
-        gameTimer = 180; // 3 mins
+        gameTimer = 60; // 1 min (60 seconds)
         rocketCountdown.textContent = formatTime(gameTimer);
 
         gameTimerInterval = setInterval(() => {
@@ -626,360 +692,1022 @@ document.addEventListener('DOMContentLoaded', () => {
         showSuiteLeaderboard(winnerName);
     }
 
-    // === 9. BINGO PARTY MODE GAME LOGIC ===
-    function startBingoGame() {
-        bingoDrawnNumbers = [];
-        bingoClaims = [];
-        bingoAnnouncement.textContent = 'แอดมินเริ่มสุ่มจับเลขกระดาษบิงโก!';
-        bingoDrawnCount.textContent = '0 ตัวออกแล้ว';
-        bingoWinnerCount.textContent = '0';
-        bingoClaimList.innerHTML = '';
-        bingoBallDisplay.style.display = 'none';
-        bingoBallPlaceholder.style.display = 'block';
-
-        // สร้างตารางเลข 1-75 เปล่า
-        bingoDrawnGrid.innerHTML = '';
-        for (let i = 1; i <= 75; i++) {
-            const cell = document.createElement('div');
-            cell.id = `bingo-cell-${i}`;
-            cell.className = 'drawn-num-cell';
-            cell.textContent = i;
-            bingoDrawnGrid.appendChild(cell);
-        }
-
-        // แจ้งฝั่งมือถือผู้เล่นว่า เริ่มบิงโกแล้ว (พวกมือถือจะสุ่มการ์ดขึ้นมาเอง)
-        broadcastState({
-            type: 'BINGO_START'
-        });
+    // === 8.5 CATCH IT! (จับให้ไว ได้คะแนน) MODE GAME LOGIC ===
+    function createMulberry32(seed) {
+        let s = (seed || 12345678) >>> 0;
+        return function() {
+            s = (s + 0x6D2B79F5) >>> 0;
+            let t = Math.imul(s ^ (s >>> 15), 1 | s);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
     }
 
-    function drawBingoNumber() {
-        if (bingoDrawnNumbers.length >= 75) {
-            alert('ออกลูกบอลครบทั้งหมด 75 ตัวเลขแล้วครับ!');
-            return;
-        }
+    function startCatchCountdown() {
+        catchSeed = Math.floor(Math.random() * 10000000) + 1;
+        catchPrng = createMulberry32(catchSeed);
+        catchItems = [];
+        catchItemNextId = 1;
+        catchSpawnTimer = 0;
 
-        let num;
-        do {
-            num = Math.floor(Math.random() * 75) + 1;
-        } while (bingoDrawnNumbers.includes(num));
-
-        bingoDrawnNumbers.push(num);
-        
-        // ระบุตัวอักษรประกอบ B I N G O
-        let letter = '';
-        if (num <= 15) letter = 'B';
-        else if (num <= 30) letter = 'I';
-        else if (num <= 45) letter = 'N';
-        else if (num <= 60) letter = 'G';
-        else letter = 'O';
-
-        // อัพเดตกระดานโฮสต์
-        bingoBallPlaceholder.style.display = 'none';
-        bingoBallDisplay.style.display = 'flex';
-        bingoBallDisplay.className = `big-ball-display`;
-        bingoBallDisplay.querySelector('.ball-letter').className = `ball-letter ${letter}`;
-        bingoBallDisplay.querySelector('.ball-letter').textContent = letter;
-        bingoBallDisplay.querySelector('.ball-number').textContent = num;
-        
-        // เสียงสังเคราะห์จับลูกบอลสั้นๆ
-        playSynthBeep(440, 0.1);
-
-        // ไฮไลท์เลขบนตาราง
-        const gridCell = document.getElementById(`bingo-cell-${num}`);
-        if (gridCell) gridCell.classList.add('active');
-
-        bingoDrawnCount.textContent = `${bingoDrawnNumbers.length} ตัวออกแล้ว`;
-
-        // ส่งคำสั่ง Broadcast ให้ผู้เล่นตรวจสอบการ์ด
-        broadcastState({
-            type: 'BINGO_DRAW',
-            number: num,
-            letter: letter,
-            history: bingoDrawnNumbers
-        });
-    }
-
-    function toggleBingoAuto() {
-        if (bingoAutoInterval) {
-            clearInterval(bingoAutoInterval);
-            bingoAutoInterval = null;
-            btnBingoAuto.textContent = 'AUTO';
-            btnBingoAuto.classList.remove('btn-primary');
-            btnBingoAuto.classList.add('btn-accent');
-        } else {
-            btnBingoAuto.textContent = 'STOP';
-            btnBingoAuto.classList.remove('btn-accent');
-            btnBingoAuto.classList.add('btn-primary');
-            drawBingoNumber();
-            bingoAutoInterval = setInterval(drawBingoNumber, 4000); // หมุนทุก 4 วินาที
-        }
-    }
-
-    function updateBingoClaimsUI() {
-        bingoClaimList.innerHTML = '';
-        bingoWinnerCount.textContent = bingoClaims.length;
-
-        bingoClaims.forEach((claim, idx) => {
-            const li = document.createElement('li');
-            li.style.display = 'flex';
-            li.style.justifyContent = 'space-between';
-            li.style.alignItems = 'center';
-            li.style.padding = '8px 10px';
-            li.style.background = 'rgba(255,255,255,0.03)';
-            li.style.border = '1px solid rgba(255,255,255,0.05)';
-            li.style.borderRadius = '8px';
-            li.style.marginBottom = '6px';
-
-            li.innerHTML = `
-                <div>
-                    <strong>${idx + 1}. ${escapeHTML(claim.nickname)}</strong>
-                    <span style="font-size:0.75rem; color:var(--text-muted); margin-left:8px;">รอยืนยัน...</span>
-                </div>
-                <div style="display:flex; gap:6px;">
-                    <button class="btn btn-primary btn-check-bingo" data-peer="${claim.peerId}" style="padding:4px 10px; font-size:0.75rem; box-shadow:none;">อนุมัติ</button>
-                    <button class="btn btn-secondary btn-reject-bingo" data-peer="${claim.peerId}" style="padding:4px 10px; font-size:0.75rem; box-shadow:none; background:#ef4444;">โมฆะ</button>
-                </div>
-            `;
-            bingoClaimList.appendChild(li);
-        });
-
-        // ผูก Listener สำหรับปุ่ม อนุมัติ / โมฆะ บิงโก
-        document.querySelectorAll('.btn-check-bingo').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const peerId = btn.getAttribute('data-peer');
-                approveBingoWinner(peerId);
-            });
-        });
-
-        document.querySelectorAll('.btn-reject-bingo').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const peerId = btn.getAttribute('data-peer');
-                rejectBingoClaim(peerId);
-            });
-        });
-    }
-
-    function approveBingoWinner(peerId) {
-        // แอดมินตรวจสอบแล้วอนุมัติเป็นผู้ชนะบิงโก
-        if (bingoAutoInterval) toggleBingoAuto(); // หยุด Auto สปินก่อน
-
-        const winner = players[peerId];
-        if (winner) {
-            winner.scores.bingo += 20; // บิงโกบอร์ดแรกได้ +20 คะแนนสะสมรวม
-            winner.score += 20;
-
-            broadcastState({
-                type: 'BINGO_WINNER_APPROVED',
-                winnerId: peerId,
-                winnerName: winner.nickname
-            });
-
-            triggerConfetti();
-            alert(`🎉 ขอแสดงความยินดีกับคุณ ${winner.nickname} ผู้ชนะบิงโกอย่างเป็นทางการ! ได้รับ +20 คะแนนสะสม`);
-            
-            // จบเกมบิงโก พาเข้าตารางสรุป
-            gameActive = false;
-            showSuiteLeaderboard(winner.nickname);
-        }
-    }
-
-    function rejectBingoClaim(peerId) {
-        // ลบออกจากรายการเคลม
-        bingoClaims = bingoClaims.filter(c => c.peerId !== peerId);
-        updateBingoClaimsUI();
-        
-        // แจ้งเตือนผู้เล่นคนนั้นว่าเคลมไม่ผ่าน
-        const conn = connections.find(c => c.peer === peerId);
-        if (conn) {
-            conn.send({
-                type: 'BINGO_REJECTED'
-            });
-        }
-    }
-
-    // === 10. QUIZ CHALLENGE MODE GAME LOGIC ===
-    function startQuizGame() {
-        currentQuizIndex = 0;
-        quizAnswersReceived = {};
-        quizAnsCount = 0;
-        
-        // รีเซ็ตการตอบโจทย์
+        // Reset player catch values
         Object.keys(players).forEach(id => {
-            players[id].quizAnswer = null;
+            players[id].basketX = 0.5;
+            players[id].score = 0;
+            players[id].combo = 0;
+            if (!players[id].scores) players[id].scores = {};
+            players[id].scores.catch = 0;
         });
 
-        sendQuizQuestion(currentQuizIndex);
-    }
+        catchStagesState = [
+            { currentBasketX: 0.5, particles: [], floatingTexts: [], lastScore: 0 },
+            { currentBasketX: 0.5, particles: [], floatingTexts: [], lastScore: 0 },
+            { currentBasketX: 0.5, particles: [], floatingTexts: [], lastScore: 0 }
+        ];
 
-    function sendQuizQuestion(index) {
-        if (index >= QUIZ_QUESTIONS.length) {
-            endQuizGame();
-            return;
-        }
+        resizeCanvas();
+        updateCatchLeaderboard();
 
-        gameActive = true;
-        quizAnswersReceived = {};
-        quizAnsCount = 0;
-        
-        const q = QUIZ_QUESTIONS[index];
-        
-        // อัพเดต UI จอกลาง
-        quizQuestionNum.textContent = `คำถามข้อที่ ${index + 1}/${QUIZ_QUESTIONS.length}`;
-        quizQuestionText.textContent = q.q;
-        quizQuestionDesc.textContent = "เตรียมเลือกตัวเลือกบนจอมือถือของคุณด่วน...";
-        
-        // อัพเดตข้อความบนช้อยส์
-        for (let i = 0; i < 4; i++) {
-            const card = document.getElementById(`option-card-${i}`);
-            const textSpan = document.getElementById(`option-text-${i}`);
-            card.className = `quiz-option-card option-${getOptionLetter(i)}`;
-            textSpan.textContent = q.a[i];
-        }
-
-        // รีเซ็ตแถบสถิติโหวต
-        for (let i = 0; i < 4; i++) {
-            document.getElementById(`quiz-bar-${i}`).style.height = '0%';
-        }
-
-        // อัพเดตผู้เข้าตอบ
-        updateQuizStatusUI();
-
-        // Broadcast คำถามให้ผู้เล่นมือถือ
+        catchAnnouncement.textContent = 'นักแข่งประจำที่... กำลังเชื่อมต่อกระดานแข่งขันสด';
         broadcastState({
-            type: 'QUIZ_QUESTION',
-            questionIndex: index,
-            totalQuestions: QUIZ_QUESTIONS.length
+            type: 'START_COUNTDOWN',
+            game: 'catch',
+            seed: catchSeed
         });
 
-        // ตัวนับเวลา 15 วินาที
-        let timeLeft = 15;
-        quizTimer.textContent = timeLeft;
-        
-        if (quizQuestionTimer) clearInterval(quizQuestionTimer);
+        let count = 3;
+        catchTimer.textContent = `${count}s`;
 
-        quizQuestionTimer = setInterval(() => {
-            timeLeft--;
-            quizTimer.textContent = timeLeft;
-            
-            // Broadcast เวลายิงตรงไปยังมือถือผู้เล่น
-            broadcastState({
-                type: 'QUIZ_TICK',
-                timeLeft: timeLeft
-            });
+        catchCountdownInterval = setInterval(() => {
+            count--;
+            if (count > 0) {
+                catchTimer.textContent = `${count}s`;
+                catchAnnouncement.textContent = `เตรียมตัวรับของรางวัล... ${count}`;
+                playSynthBeep(440 + (3 - count) * 110, 0.1);
+            } else if (count === 0) {
+                catchTimer.textContent = 'GO!';
+                catchAnnouncement.textContent = 'จับให้ไว! รับของใส่ตะกร้าโกยคะแนนเต็มที่! ⚡🎁';
+                playSynthBeep(880, 0.3);
 
-            if (timeLeft <= 0) {
-                clearInterval(quizQuestionTimer);
-                revealQuizAnswer(); // เฉลยทันทีเมื่อเวลาหมด
+                broadcastState({
+                    type: 'START_GAME',
+                    game: 'catch',
+                    seed: catchSeed,
+                    duration: 60
+                });
+                startCatchGamePlay();
+            } else {
+                clearInterval(catchCountdownInterval);
             }
         }, 1000);
     }
 
-    function revealQuizAnswer() {
-        if (quizQuestionTimer) clearInterval(quizQuestionTimer);
+    function startCatchGamePlay() {
+        gameTimer = 60; // 1 minute (60s)
+        catchTimer.textContent = `${gameTimer}s`;
 
-        const q = QUIZ_QUESTIONS[currentQuizIndex];
-        const correctIndex = q.c;
-
-        // อัพเดตสถิติโหวตจริง
-        const votes = [0, 0, 0, 0];
-        const totalVotes = Object.keys(quizAnswersReceived).length || 1;
-
-        Object.keys(quizAnswersReceived).forEach(id => {
-            const ansOpt = quizAnswersReceived[id]; // 'A', 'B', 'C', 'D'
-            const optIdx = getOptionIndex(ansOpt);
-            if (optIdx >= 0 && optIdx < 4) votes[optIdx]++;
-        });
-
-        // ขยับกราฟ
-        for (let i = 0; i < 4; i++) {
-            const pct = (votes[i] / totalVotes) * 100;
-            document.getElementById(`quiz-bar-${i}`).style.height = `${pct}%`;
-        }
-
-        // แสดงสีเขียวบนข้อเฉลยที่ถูกต้องของจอกลาง
-        for (let i = 0; i < 4; i++) {
-            const card = document.getElementById(`option-card-${i}`);
-            if (i === correctIndex) {
-                card.classList.add('correct');
-            } else {
-                card.classList.add('incorrect');
-            }
-        }
-
-        quizQuestionDesc.textContent = `💡 เฉลย: ${q.desc}`;
-
-        // ตรวจสอบและให้คะแนนผู้เล่นมือถือ
-        Object.keys(players).forEach(id => {
-            const answer = quizAnswersReceived[id];
-            const isCorrect = (answer === getOptionLetter(correctIndex));
-            
-            let ptsEarned = 0;
-            if (isCorrect) {
-                // คำนวณคะแนนตามความเร็วการกดตอบ (ฐาน 10 คะแนน + โบนัสความเร็ว 0-5)
-                const timeSpent = players[id].quizTimeSpent || 15;
-                const speedBonus = Math.max(0, Math.round((15 - timeSpent) / 3));
-                ptsEarned = 10 + speedBonus;
-                
-                players[id].scores.quiz += ptsEarned;
-                players[id].score += ptsEarned;
-            }
-
-            // ส่งข้อมูลสรุปกลับไปหน้าจอมือถือผู้เล่นตัวรายคน
-            const conn = connections.find(c => c.peer === id);
-            if (conn) {
-                conn.send({
-                    type: 'QUIZ_RESULT',
-                    isCorrect: isCorrect,
-                    points: ptsEarned,
-                    correctOption: getOptionLetter(correctIndex)
+        catchTimerInterval = setInterval(() => {
+            gameTimer--;
+            if (gameTimer >= 0) {
+                catchTimer.textContent = `${gameTimer}s`;
+                broadcastState({
+                    type: 'TIMER_TICK',
+                    game: 'catch',
+                    timeLeft: gameTimer
                 });
+                updateCatchLeaderboard();
+                broadcastCatchStandings();
+            } else {
+                clearInterval(catchTimerInterval);
+                endCatchGame();
             }
+        }, 1000);
+
+        startCatchStagesLoop();
+    }
+
+    function broadcastCatchStandings() {
+        const sorted = Object.keys(players).map(id => ({
+            peerId: id,
+            nickname: players[id].nickname,
+            score: players[id].score || 0
+        })).sort((a, b) => b.score - a.score);
+
+        broadcastState({
+            type: 'CATCH_STANDINGS',
+            standings: sorted
         });
-
-        // เปลี่ยนเสียงไซเรนสั้นๆ บ่งบอกเวลาหมด
-        playSynthBeep(330, 0.15);
     }
 
-    function nextQuizQuestion() {
-        currentQuizIndex++;
-        if (currentQuizIndex < QUIZ_QUESTIONS.length) {
-            sendQuizQuestion(currentQuizIndex);
-        } else {
-            endQuizGame();
-        }
-    }
-
-    function endQuizGame() {
-        gameActive = false;
-        if (quizQuestionTimer) clearInterval(quizQuestionTimer);
-        
-        // ค้นหาผู้ตอบถูกมากสุดในเกม Quiz เพื่อส่งเอฟเฟกต์ Confetti
+    function updateCatchLeaderboard() {
+        if (!catchLeaderboard) return;
+        catchLeaderboard.innerHTML = '';
         const sorted = Object.keys(players).map(id => {
-            return { nickname: players[id].nickname, score: players[id].scores.quiz };
+            return {
+                id,
+                nickname: players[id].nickname,
+                score: players[id].score || 0,
+                combo: players[id].combo || 0
+            };
         }).sort((a, b) => b.score - a.score);
 
+        sorted.forEach((player, index) => {
+            const li = document.createElement('li');
+            const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : '';
+            if (rankClass) li.classList.add(rankClass);
+            
+            const comboBadge = player.combo > 1 ? `<small style="color: var(--neon-gold); margin-left: 6px;">x${player.combo}</small>` : '';
+            li.innerHTML = `
+                <span>#${index + 1} ${escapeHTML(player.nickname)}${comboBadge}</span>
+                <span style="color: var(--accent); font-weight: bold;">${player.score} pts</span>
+            `;
+            catchLeaderboard.appendChild(li);
+        });
+    }
+
+    function spawnHostCatchItem() {
+        if (!catchPrng) return;
+        const totalWeight = CATCH_ITEM_TYPES.reduce((acc, t) => acc + t.weight, 0);
+        let randVal = catchPrng() * totalWeight;
+        let selectedType = CATCH_ITEM_TYPES[0];
+        for (const itemType of CATCH_ITEM_TYPES) {
+            if (randVal < itemType.weight) {
+                selectedType = itemType;
+                break;
+            }
+            randVal -= itemType.weight;
+        }
+
+        const normX = 0.12 + catchPrng() * 0.76;
+        catchItems.push({
+            id: catchItemNextId++,
+            type: selectedType.type,
+            symbol: selectedType.symbol,
+            color: selectedType.color,
+            points: selectedType.points,
+            comboInc: selectedType.comboInc,
+            isBad: !!selectedType.isBad,
+            x: normX,
+            y: -0.06,
+            speed: selectedType.speed + (catchPrng() * 0.08 - 0.04),
+            rot: 0,
+            rotSpeed: (catchPrng() - 0.5) * 3
+        });
+    }
+
+    function startCatchStagesLoop() {
+        let lastTime = performance.now();
+        if (catchAnimId) cancelAnimationFrame(catchAnimId);
+
+        function renderStagesLoop(timestamp) {
+            if (!gameActive || activeGameMode !== 'catch') {
+                catchAnimId = null;
+                return;
+            }
+
+            const dt = Math.min(0.1, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            // Spawn items according to host PRNG
+            catchSpawnTimer += dt;
+            if (catchSpawnTimer > 0.65) {
+                spawnHostCatchItem();
+                catchSpawnTimer = 0;
+            }
+
+            // Update host falling items
+            for (let i = catchItems.length - 1; i >= 0; i--) {
+                const item = catchItems[i];
+                item.y += item.speed * dt;
+                item.rot += item.rotSpeed * dt;
+                if (item.y > 1.1) {
+                    catchItems.splice(i, 1);
+                }
+            }
+
+            // Get Top 3 Players
+            const sortedPlayers = Object.keys(players).map(id => ({
+                id,
+                nickname: players[id].nickname,
+                score: players[id].score || 0,
+                combo: players[id].combo || 0,
+                basketX: typeof players[id].basketX === 'number' ? players[id].basketX : 0.5
+            })).sort((a, b) => b.score - a.score);
+
+            // Render each of the 3 stages
+            for (let stageIdx = 0; stageIdx < 3; stageIdx++) {
+                const player = sortedPlayers[stageIdx];
+                const canvas = stageCanvases[stageIdx];
+                const ctx = stageContexts[stageIdx];
+                const stageState = catchStagesState[stageIdx];
+
+                if (!canvas || !ctx) continue;
+
+                const nameLabel = stageNames[stageIdx];
+                const scoreLabel = stageScores[stageIdx];
+
+                if (player) {
+                    if (nameLabel) nameLabel.textContent = player.nickname;
+                    if (scoreLabel) scoreLabel.textContent = `${player.score} pts (x${player.combo})`;
+
+                    if (player.score !== stageState.lastScore) {
+                        const diff = player.score - stageState.lastScore;
+                        if (diff > 0) {
+                            stageState.floatingTexts.push({
+                                x: stageState.currentBasketX,
+                                y: 0.80,
+                                text: `+${diff}`,
+                                color: '#00f0ff',
+                                alpha: 1.0
+                            });
+                            spawnStageParticles(stageState, stageState.currentBasketX, 0.85, '#00f0ff', 6);
+                        } else if (diff < 0) {
+                            stageState.floatingTexts.push({
+                                x: stageState.currentBasketX,
+                                y: 0.80,
+                                text: `${diff} 💥`,
+                                color: '#ff0055',
+                                alpha: 1.0
+                            });
+                            spawnStageParticles(stageState, stageState.currentBasketX, 0.85, '#ff0055', 8);
+                        }
+                        stageState.lastScore = player.score;
+                    }
+
+                    stageState.currentBasketX += (player.basketX - stageState.currentBasketX) * 0.35;
+                } else {
+                    if (nameLabel) nameLabel.textContent = 'รอผู้แข่งขัน...';
+                    if (scoreLabel) scoreLabel.textContent = '0 pts';
+                }
+
+                // Update stage floating texts & particles
+                for (let j = stageState.floatingTexts.length - 1; j >= 0; j--) {
+                    const ft = stageState.floatingTexts[j];
+                    ft.y -= 0.12 * dt;
+                    ft.alpha -= 1.2 * dt;
+                    if (ft.alpha <= 0) stageState.floatingTexts.splice(j, 1);
+                }
+
+                for (let j = stageState.particles.length - 1; j >= 0; j--) {
+                    const p = stageState.particles[j];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.alpha -= 1.5 * dt;
+                    if (p.alpha <= 0) stageState.particles.splice(j, 1);
+                }
+
+                drawCatchStageCanvas(ctx, canvas, stageIdx, player, stageState);
+            }
+
+            catchAnimId = requestAnimationFrame(renderStagesLoop);
+        }
+
+        catchAnimId = requestAnimationFrame(renderStagesLoop);
+    }
+
+    function spawnStageParticles(stageState, x, y, color, count = 6) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 0.15 + Math.random() * 0.3;
+            stageState.particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 0.15,
+                color: color,
+                size: 2.5 + Math.random() * 3,
+                alpha: 1.0
+            });
+        }
+    }
+
+    function drawCatchStageCanvas(ctx, canvas, stageIdx, player, stageState) {
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w <= 0 || h <= 0) return;
+
+        ctx.save();
+
+        let rankColor = '#ffd700'; // Gold (#1)
+        let rankBorder = 'rgba(255, 215, 0, 0.4)';
+        if (stageIdx === 1) {
+            rankColor = '#c0c0c0'; // Silver (#2)
+            rankBorder = 'rgba(192, 192, 192, 0.4)';
+        } else if (stageIdx === 2) {
+            rankColor = '#cd7f32'; // Bronze (#3)
+            rankBorder = 'rgba(205, 127, 50, 0.4)';
+        }
+
+        // 1. Stage Background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, '#070b18');
+        bgGrad.addColorStop(1, '#020308');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Grid pattern
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 28) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, h);
+            ctx.stroke();
+        }
+
+        // Border glow
+        ctx.strokeStyle = rankBorder;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 0, w, h);
+
+        // 2. Falling Items (Shared Simulation)
+        catchItems.forEach(item => {
+            const ix = item.x * w;
+            const iy = item.y * h;
+            const itemSize = Math.max(22, w * 0.075);
+
+            ctx.save();
+            ctx.translate(ix, iy);
+            ctx.rotate(item.rot);
+
+            ctx.shadowColor = item.color;
+            ctx.shadowBlur = 10;
+
+            ctx.font = `${Math.round(itemSize)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(item.symbol, 0, 0);
+
+            ctx.restore();
+        });
+
+        if (player) {
+            // 3. Basket for this player
+            const bx = stageState.currentBasketX * w;
+            const by = 0.85 * h;
+            const bw = w * 0.24;
+            const bh = Math.max(14, h * 0.045);
+
+            ctx.save();
+            ctx.shadowColor = rankColor;
+            ctx.shadowBlur = 14;
+
+            const basketGrad = ctx.createLinearGradient(bx - bw/2, by, bx + bw/2, by + bh);
+            basketGrad.addColorStop(0, rankColor);
+            basketGrad.addColorStop(1, '#4a00e0');
+
+            ctx.fillStyle = basketGrad;
+            ctx.beginPath();
+            ctx.roundRect(bx - bw/2, by, bw, bh, [5, 5, 10, 10]);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Player Name Tag on basket
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(player.nickname, bx, by - 5);
+            ctx.restore();
+
+            // 4. Floating texts
+            stageState.floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.fillStyle = ft.color;
+                ctx.shadowColor = ft.color;
+                ctx.shadowBlur = 8;
+                ctx.font = 'bold 14px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x * w, ft.y * h);
+                ctx.restore();
+            });
+
+            // 5. Particles
+            stageState.particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 6;
+                ctx.beginPath();
+                ctx.arc(p.x * w, p.y * h, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        } else {
+            // Empty Stage watermark
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚡ รอผู้เข้าแข่งขัน ⚡', w / 2, h / 2);
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
+
+    function endCatchGame() {
+        gameActive = false;
+        clearInterval(catchTimerInterval);
+        clearInterval(catchCountdownInterval);
+        if (catchAnimId) {
+            cancelAnimationFrame(catchAnimId);
+            catchAnimId = null;
+        }
+
+        const sorted = Object.keys(players).map(id => {
+            return { id, nickname: players[id].nickname, score: players[id].score || 0 };
+        }).sort((a, b) => b.score - a.score);
+
+        sorted.forEach((p, index) => {
+            let pScore = 5;
+            if (index === 0) pScore = 15;
+            else if (index === 1) pScore = 12;
+            else if (index === 2) pScore = 10;
+            
+            if (!players[p.id].scores) players[p.id].scores = {};
+            players[p.id].scores.catch = p.score;
+            players[p.id].score = (players[p.id].score || 0) + pScore;
+        });
+
         const winnerName = sorted.length > 0 ? sorted[0].nickname : 'ไม่มี';
+
+        broadcastState({
+            type: 'GAME_OVER',
+            game: 'catch',
+            leaderboard: sorted,
+            winnerName: winnerName
+        });
+
         triggerConfetti();
+        playSynthBeep(523.25, 0.15);
+        setTimeout(() => playSynthBeep(659.25, 0.15), 150);
+        setTimeout(() => playSynthBeep(783.99, 0.35), 300);
 
-        showSuiteLeaderboard(winnerName);
+        setTimeout(() => {
+            showSuiteLeaderboard(winnerName);
+        }, 2500);
     }
 
-    function updateQuizStatusUI() {
-        const total = Object.keys(players).length;
-        quizAnsweredCount.textContent = quizAnsCount;
-        quizTotalPlayers.textContent = total;
+    // === 8.7 GALAGA '88 (สงครามอวกาศล่าแต้ม) MODE GAME LOGIC ===
+    function startGalagaCountdown() {
+        galagaSeed = Math.floor(Math.random() * 10000000) + 1;
+        galagaPrng = createMulberry32(galagaSeed);
+        galagaEnemies = [];
+        galagaNextEnemyId = 1;
+        galagaSpawnTimer = 0;
+
+        // Reset player values
+        Object.keys(players).forEach(id => {
+            players[id].shipX = 0.5;
+            players[id].score = 0;
+            players[id].combo = 0;
+            players[id].dualFighter = false;
+            if (!players[id].scores) players[id].scores = {};
+            players[id].scores.galaga = 0;
+        });
+
+        galagaStagesState = [
+            { currentShipX: 0.5, dualFighter: false, particles: [], floatingTexts: [], lasers: [], lastScore: 0, laserCooldown: 0, stars: [] },
+            { currentShipX: 0.5, dualFighter: false, particles: [], floatingTexts: [], lasers: [], lastScore: 0, laserCooldown: 0, stars: [] },
+            { currentShipX: 0.5, dualFighter: false, particles: [], floatingTexts: [], lasers: [], lastScore: 0, laserCooldown: 0, stars: [] }
+        ];
+
+        resizeCanvas();
+        updateGalagaLeaderboard();
+
+        galagaStageCanvases.forEach((canvas, idx) => {
+            if (canvas) {
+                const rect = canvas.getBoundingClientRect();
+                const stars = [];
+                for (let i = 0; i < 30; i++) {
+                    stars.push({
+                        x: Math.random() * rect.width,
+                        y: Math.random() * rect.height,
+                        size: Math.random() * 2 + 1,
+                        speed: 35 + Math.random() * 70,
+                        color: Math.random() > 0.5 ? '#00f0ff' : '#ffffff',
+                        alpha: Math.random() * 0.7 + 0.3
+                    });
+                }
+                galagaStagesState[idx].stars = stars;
+            }
+        });
+
+        galagaAnnouncement.textContent = 'นักบินสแตนด์บาย... กำลังเชื่อมต่อกระดานสงครามอวกาศ';
+        broadcastState({
+            type: 'START_COUNTDOWN',
+            game: 'galaga',
+            seed: galagaSeed
+        });
+
+        let count = 3;
+        galagaTimer.textContent = `${count}s`;
+
+        galagaCountdownInterval = setInterval(() => {
+            count--;
+            if (count > 0) {
+                galagaTimer.textContent = `${count}s`;
+                galagaAnnouncement.textContent = `เตรียมตัวปล่อยยานรบ... ${count}`;
+                playSynthBeep(440 + (3 - count) * 110, 0.1);
+            } else if (count === 0) {
+                galagaTimer.textContent = 'LAUNCH!';
+                galagaAnnouncement.textContent = 'ยิงถล่มเอเลี่ยนล่าแต้มเต็มกำลัง! ⚡👾🛸';
+                playSynthBeep(880, 0.3);
+
+                broadcastState({
+                    type: 'START_GAME',
+                    game: 'galaga',
+                    seed: galagaSeed,
+                    duration: 60
+                });
+                startGalagaGamePlay();
+            } else {
+                clearInterval(galagaCountdownInterval);
+            }
+        }, 1000);
     }
 
-    function getOptionLetter(idx) {
-        return ['A', 'B', 'C', 'D'][idx] || '';
+    function startGalagaGamePlay() {
+        gameTimer = 60;
+        galagaTimer.textContent = `${gameTimer}s`;
+
+        galagaTimerInterval = setInterval(() => {
+            gameTimer--;
+            if (gameTimer >= 0) {
+                galagaTimer.textContent = `${gameTimer}s`;
+                broadcastState({
+                    type: 'TIMER_TICK',
+                    game: 'galaga',
+                    timeLeft: gameTimer
+                });
+                updateGalagaLeaderboard();
+                broadcastGalagaStandings();
+            } else {
+                clearInterval(galagaTimerInterval);
+                endGalagaGame();
+            }
+        }, 1000);
+
+        startGalagaStagesLoop();
     }
 
-    function getOptionIndex(letter) {
-        return ['A', 'B', 'C', 'D'].indexOf(letter);
+    function broadcastGalagaStandings() {
+        const sorted = Object.keys(players).map(id => ({
+            peerId: id,
+            nickname: players[id].nickname,
+            score: players[id].score || 0
+        })).sort((a, b) => b.score - a.score);
+
+        broadcastState({
+            type: 'GALAGA_STANDINGS',
+            standings: sorted
+        });
     }
 
-    // === 11. FAST BUZZ! MODE GAME LOGIC ===
+    function updateGalagaLeaderboard() {
+        if (!galagaLeaderboard) return;
+        galagaLeaderboard.innerHTML = '';
+        const sorted = Object.keys(players).map(id => {
+            return {
+                id,
+                nickname: players[id].nickname,
+                score: players[id].score || 0,
+                combo: players[id].combo || 0,
+                dualFighter: !!players[id].dualFighter
+            };
+        }).sort((a, b) => b.score - a.score);
+
+        sorted.forEach((player, index) => {
+            const li = document.createElement('li');
+            const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : '';
+            if (rankClass) li.classList.add(rankClass);
+
+            const dualBadge = player.dualFighter ? `<span style="color: #00ff88; font-size: 0.7rem; margin-left: 4px;">[DUAL]</span>` : '';
+            const comboBadge = player.combo > 1 ? `<small style="color: var(--neon-gold); margin-left: 4px;">x${player.combo}</small>` : '';
+
+            li.innerHTML = `
+                <span>#${index + 1} ${escapeHTML(player.nickname)}${dualBadge}${comboBadge}</span>
+                <span style="color: var(--accent); font-weight: bold;">${player.score} pts</span>
+            `;
+            galagaLeaderboard.appendChild(li);
+        });
+    }
+
+    function spawnHostGalagaEnemy() {
+        if (!galagaPrng) return;
+        const totalWeight = GALAGA_ENEMY_TYPES.reduce((acc, t) => acc + t.weight, 0);
+        let randVal = galagaPrng() * totalWeight;
+        let selected = GALAGA_ENEMY_TYPES[0];
+        for (const t of GALAGA_ENEMY_TYPES) {
+            if (randVal < t.weight) {
+                selected = t;
+                break;
+            }
+            randVal -= t.weight;
+        }
+
+        const normX = 0.1 + galagaPrng() * 0.8;
+        galagaEnemies.push({
+            id: galagaNextEnemyId++,
+            type: selected.type,
+            name: selected.name,
+            symbol: selected.symbol,
+            color: selected.color,
+            hp: selected.hp,
+            maxHp: selected.hp,
+            points: selected.points,
+            speed: selected.speed + (galagaPrng() * 0.05 - 0.025),
+            isPowerUp: !!selected.isPowerUp,
+            isFriendly: !!selected.isFriendly,
+            isMine: !!selected.isMine,
+            x: normX,
+            y: -0.08,
+            swoopOffset: galagaPrng() * Math.PI * 2,
+            rot: 0
+        });
+    }
+
+    function startGalagaStagesLoop() {
+        let lastTime = performance.now();
+        if (galagaAnimId) cancelAnimationFrame(galagaAnimId);
+
+        function renderStagesLoop(timestamp) {
+            if (!gameActive || activeGameMode !== 'galaga') {
+                galagaAnimId = null;
+                return;
+            }
+
+            const dt = Math.min(0.1, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            galagaSpawnTimer += dt;
+            if (galagaSpawnTimer > 0.55) {
+                spawnHostGalagaEnemy();
+                galagaSpawnTimer = 0;
+            }
+
+            for (let i = galagaEnemies.length - 1; i >= 0; i--) {
+                const enemy = galagaEnemies[i];
+                enemy.y += enemy.speed * dt;
+                enemy.x += Math.sin(enemy.y * 7 + enemy.swoopOffset) * 0.15 * dt;
+                enemy.x = Math.max(0.08, Math.min(0.92, enemy.x));
+
+                if (enemy.y > 1.1) {
+                    galagaEnemies.splice(i, 1);
+                }
+            }
+
+            const sortedPlayers = Object.keys(players).map(id => ({
+                id,
+                nickname: players[id].nickname,
+                score: players[id].score || 0,
+                combo: players[id].combo || 0,
+                dualFighter: !!players[id].dualFighter,
+                shipX: typeof players[id].shipX === 'number' ? players[id].shipX : 0.5
+            })).sort((a, b) => b.score - a.score);
+
+            for (let stageIdx = 0; stageIdx < 3; stageIdx++) {
+                const player = sortedPlayers[stageIdx];
+                const canvas = galagaStageCanvases[stageIdx];
+                const ctx = galagaStageContexts[stageIdx];
+                const stageState = galagaStagesState[stageIdx];
+
+                if (!canvas || !ctx) continue;
+
+                const nameLabel = galagaStageNames[stageIdx];
+                const scoreLabel = galagaStageScores[stageIdx];
+
+                if (player) {
+                    if (nameLabel) nameLabel.textContent = player.nickname;
+                    const dualTag = player.dualFighter ? ' [DUAL]' : '';
+                    if (scoreLabel) scoreLabel.textContent = `${player.score} pts (x${player.combo})${dualTag}`;
+
+                    if (player.score !== stageState.lastScore) {
+                        const diff = player.score - stageState.lastScore;
+                        if (diff > 0) {
+                            stageState.floatingTexts.push({
+                                x: stageState.currentShipX,
+                                y: 0.70,
+                                text: `+${diff}`,
+                                color: '#00f0ff',
+                                alpha: 1.0
+                            });
+                            spawnHostGalagaParticles(stageState, stageState.currentShipX, 0.65, '#00f0ff', 6);
+                        } else if (diff < 0) {
+                            stageState.floatingTexts.push({
+                                x: stageState.currentShipX,
+                                y: 0.70,
+                                text: `${diff} 💥`,
+                                color: '#ff0055',
+                                alpha: 1.0
+                            });
+                            spawnHostGalagaParticles(stageState, stageState.currentShipX, 0.84, '#ff0055', 8);
+                        }
+                        stageState.lastScore = player.score;
+                    }
+
+                    stageState.currentShipX += (player.shipX - stageState.currentShipX) * 0.38;
+                    stageState.dualFighter = player.dualFighter;
+
+                    stageState.laserCooldown -= dt;
+                    if (stageState.laserCooldown <= 0) {
+                        stageState.laserCooldown = 0.16;
+                        if (stageState.dualFighter) {
+                            stageState.lasers.push({ x: stageState.currentShipX - 0.045, y: 0.82, speed: 1.3, color: '#00ffff' });
+                            stageState.lasers.push({ x: stageState.currentShipX + 0.045, y: 0.82, speed: 1.3, color: '#00ffff' });
+                        } else {
+                            stageState.lasers.push({ x: stageState.currentShipX, y: 0.82, speed: 1.3, color: '#ff3366' });
+                        }
+                    }
+                } else {
+                    if (nameLabel) nameLabel.textContent = 'รอนักบิน...';
+                    if (scoreLabel) scoreLabel.textContent = '0 pts';
+                }
+
+                for (let j = stageState.lasers.length - 1; j >= 0; j--) {
+                    const l = stageState.lasers[j];
+                    l.y -= l.speed * dt;
+                    if (l.y < -0.05) stageState.lasers.splice(j, 1);
+                }
+
+                for (let j = stageState.floatingTexts.length - 1; j >= 0; j--) {
+                    const ft = stageState.floatingTexts[j];
+                    ft.y -= 0.12 * dt;
+                    ft.alpha -= 1.2 * dt;
+                    if (ft.alpha <= 0) stageState.floatingTexts.splice(j, 1);
+                }
+
+                for (let j = stageState.particles.length - 1; j >= 0; j--) {
+                    const p = stageState.particles[j];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.alpha -= 1.6 * dt;
+                    if (p.alpha <= 0) stageState.particles.splice(j, 1);
+                }
+
+                drawGalagaStageCanvas(ctx, canvas, stageIdx, player, stageState, dt);
+            }
+
+            galagaAnimId = requestAnimationFrame(renderStagesLoop);
+        }
+
+        galagaAnimId = requestAnimationFrame(renderStagesLoop);
+    }
+
+    function spawnHostGalagaParticles(stageState, x, y, color, count = 6) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 0.15 + Math.random() * 0.35;
+            stageState.particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                color: color,
+                size: 2 + Math.random() * 3,
+                alpha: 1.0
+            });
+        }
+    }
+
+    function drawGalagaStageCanvas(ctx, canvas, stageIdx, player, stageState, dt) {
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w <= 0 || h <= 0) return;
+
+        ctx.save();
+
+        let rankColor = '#ffd700'; // Gold (#1)
+        let rankBorder = 'rgba(255, 215, 0, 0.4)';
+        if (stageIdx === 1) {
+            rankColor = '#c0c0c0'; // Silver (#2)
+            rankBorder = 'rgba(192, 192, 192, 0.4)';
+        } else if (stageIdx === 2) {
+            rankColor = '#cd7f32'; // Bronze (#3)
+            rankBorder = 'rgba(205, 127, 50, 0.4)';
+        }
+
+        ctx.fillStyle = '#02030a';
+        ctx.fillRect(0, 0, w, h);
+
+        if (stageState.stars) {
+            stageState.stars.forEach(s => {
+                s.y += s.speed * dt;
+                if (s.y > h) {
+                    s.y = 0;
+                    s.x = Math.random() * w;
+                }
+                ctx.save();
+                ctx.globalAlpha = s.alpha;
+                ctx.fillStyle = s.color;
+                ctx.fillRect(s.x, s.y, s.size, s.size);
+                ctx.restore();
+            });
+        }
+
+        ctx.strokeStyle = rankBorder;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 0, w, h);
+
+        galagaEnemies.forEach(e => {
+            const ex = e.x * w;
+            const ey = e.y * h;
+            const eSize = e.type === 'boss' ? 28 : 22;
+
+            ctx.save();
+            ctx.translate(ex, ey);
+            ctx.shadowColor = e.color;
+            ctx.shadowBlur = 10;
+            ctx.font = `${eSize}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(e.symbol, 0, 0);
+
+            if (e.isFriendly) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(56, 239, 125, 0.7)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            } else if (e.isMine) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 8, 68, 0.75)';
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([2, 2]);
+                ctx.beginPath();
+                ctx.arc(0, 0, 14, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.restore();
+        });
+
+        if (player) {
+            stageState.lasers.forEach(laser => {
+                const lx = laser.x * w;
+                const ly = laser.y * h;
+                ctx.save();
+                ctx.shadowColor = laser.color;
+                ctx.shadowBlur = 8;
+                ctx.fillStyle = laser.color;
+                ctx.fillRect(lx - 2, ly - 8, 4, 16);
+                ctx.restore();
+            });
+
+            const sx = stageState.currentShipX * w;
+            const sy = 0.84 * h;
+
+            ctx.save();
+            ctx.translate(sx, sy);
+
+            const flameH = 10 + Math.random() * 6;
+            ctx.fillStyle = '#00f0ff';
+            ctx.beginPath();
+            ctx.moveTo(-5, 8);
+            ctx.lineTo(5, 8);
+            ctx.lineTo(0, 8 + flameH);
+            ctx.closePath();
+            ctx.fill();
+
+            if (stageState.dualFighter) {
+                drawHostStarfighterUnit(ctx, -10, 0, rankColor);
+                drawHostStarfighterUnit(ctx, 10, 0, rankColor);
+                ctx.strokeStyle = '#00ff88';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-8, 0);
+                ctx.lineTo(8, 0);
+                ctx.stroke();
+            } else {
+                drawHostStarfighterUnit(ctx, 0, 0, rankColor);
+            }
+
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(player.nickname, 0, -18);
+
+            ctx.restore();
+
+            stageState.floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.fillStyle = ft.color;
+                ctx.shadowColor = ft.color;
+                ctx.shadowBlur = 8;
+                ctx.font = 'bold 13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x * w, ft.y * h);
+                ctx.restore();
+            });
+
+            stageState.particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 6;
+                ctx.beginPath();
+                ctx.arc(p.x * w, p.y * h, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        } else {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚡ รอนักบินอวกาศ ⚡', w / 2, h / 2);
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
+
+    function drawHostStarfighterUnit(ctx, ox, oy, themeColor) {
+        ctx.save();
+        ctx.translate(ox, oy);
+
+        ctx.shadowColor = themeColor;
+        ctx.shadowBlur = 10;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, -15);
+        ctx.lineTo(10, 8);
+        ctx.lineTo(5, 5);
+        ctx.lineTo(-5, 5);
+        ctx.lineTo(-10, 8);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = themeColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(3, 2);
+        ctx.lineTo(-3, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function endGalagaGame() {
+        gameActive = false;
+        clearInterval(galagaTimerInterval);
+        clearInterval(galagaCountdownInterval);
+        if (galagaAnimId) {
+            cancelAnimationFrame(galagaAnimId);
+            galagaAnimId = null;
+        }
+
+        const sorted = Object.keys(players).map(id => {
+            return { id, nickname: players[id].nickname, score: players[id].score || 0 };
+        }).sort((a, b) => b.score - a.score);
+
+        sorted.forEach((p, index) => {
+            let pScore = 5;
+            if (index === 0) pScore = 15;
+            else if (index === 1) pScore = 12;
+            else if (index === 2) pScore = 10;
+            
+            if (!players[p.id].scores) players[p.id].scores = {};
+            players[p.id].scores.galaga = p.score;
+            players[p.id].score = (players[p.id].score || 0) + pScore;
+        });
+
+        const winnerName = sorted.length > 0 ? sorted[0].nickname : 'ไม่มี';
+
+        broadcastState({
+            type: 'GAME_OVER',
+            game: 'galaga',
+            leaderboard: sorted,
+            winnerName: winnerName
+        });
+
+        triggerConfetti();
+        playSynthBeep(523.25, 0.15);
+        setTimeout(() => playSynthBeep(659.25, 0.15), 150);
+        setTimeout(() => playSynthBeep(783.99, 0.35), 300);
+
+        setTimeout(() => {
+            showSuiteLeaderboard(winnerName);
+        }, 2500);
+    }
+
+    // === 9. FAST BUZZ! MODE GAME LOGIC ===
     function startBuzzGame() {
         buzzQueue = [];
         firstBuzzTime = null;
@@ -1055,7 +1783,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // === 12. LUCKY WHEEL MODE GAME LOGIC ===
+    // === 10. LUCKY WHEEL MODE GAME LOGIC ===
     function startWheelGame() {
         wheelWinnerModal.classList.remove('active');
         wheelAnnouncement.textContent = 'แอดมินสุ่มลุ้นรายชื่อผู้โชคดี';
@@ -1194,7 +1922,7 @@ document.addEventListener('DOMContentLoaded', () => {
         animateSpin();
     }
 
-    // === 13. GLOBAL RESULT SUITE SCOREBOARD ===
+    // === 11. GLOBAL RESULT SUITE SCOREBOARD ===
     function showSuiteLeaderboard(winnerName) {
         // อัปเดตรายชื่อและคะแนนสะสมรวมจากทุกเกม
         leaderboardList.innerHTML = '';
@@ -1229,11 +1957,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function restartGameSuite() {
-        // รีเซ็ตคะแนนเฉพาะของจรวด, ตอบคำถาม ฯลฯ แต่คะแนนสะสมยังคงอยู่
+        // รีเซ็ตคะแนนเฉพาะของแต่ละเกม แต่คะแนนสะสมหลักยังคงอยู่
         Object.keys(players).forEach(id => {
             players[id].progress = 0;
-            // ล้างการตอบคำถาม
-            players[id].quizAnswer = null;
+            players[id].basketX = 0.5;
+            players[id].shipX = 0.5;
+            players[id].dualFighter = false;
+            players[id].combo = 0;
         });
 
         gameActive = false;
@@ -1260,8 +1990,6 @@ document.addEventListener('DOMContentLoaded', () => {
         clearInterval(gameCountdownInterval);
         clearInterval(gameTimerInterval);
         clearInterval(gameSyncInterval);
-        if (quizQuestionTimer) clearInterval(quizQuestionTimer);
-        if (bingoAutoInterval) clearInterval(bingoAutoInterval);
         if (wheelAnimationFrame) cancelAnimationFrame(wheelAnimationFrame);
 
         location.reload();
@@ -1273,7 +2001,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${m}:${s < 10 ? '0' : ''}${s}`;
     }
 
-    // === 14. CANVAS GAME GRAPHICS LOOP (Rocket Racing) ===
+    // === 12. CANVAS GAME GRAPHICS LOOP (Rocket Racing) ===
     function startGraphicsLoop() {
         if (animationFrameId) cancelAnimationFrame(animationFrameId);
         initStars();
@@ -1551,7 +2279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rocketCtx.restore();
     }
 
-    // === 15. CONFETTI & SOUND SYNTH EFFECTS ===
+    // === 13. CONFETTI & SOUND SYNTH EFFECTS ===
     function triggerConfetti() {
         const duration = 3 * 1000;
         const animationEnd = Date.now() + duration;
