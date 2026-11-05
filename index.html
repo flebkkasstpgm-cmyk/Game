@@ -27,6 +27,23 @@
     <div class="stars-bg"></div>
     <div class="nebula-bg"></div>
 
+    <!-- Floating Fullscreen & Portrait Lock Button -->
+    <button id="btn-fullscreen-toggle" class="btn-fullscreen-float" title="สลับโหมดเต็มจอแนวตั้ง" aria-label="เต็มจอ">
+        <span id="fullscreen-icon">⛶</span>
+    </button>
+
+    <!-- Smart Fullscreen Prompt Banner เมื่อเข้าสู่การแข่งขัน -->
+    <div id="fullscreen-prompt" class="fullscreen-prompt hidden">
+        <div class="fs-prompt-banner" id="fs-prompt-banner">
+            <span class="fs-prompt-icon">📱</span>
+            <div class="fs-prompt-text">
+                <strong>แตะเพื่อเข้าสู่โหมดเต็มจอแนวตั้ง</strong>
+                <small>ล็อคสเกล 1:1 ป้องกันการซูม เพื่อความเท่าเทียม</small>
+            </div>
+            <button class="btn-fs-prompt" id="btn-fs-prompt-action">⛶ เต็มจอ</button>
+        </div>
+    </div>
+
     <div class="container">
         <!-- 1. LANDING SCREEN (กรอกชื่อและรหัสห้องเพื่อเชื่อมต่อ) -->
         <section id="screen-landing" class="screen active">
@@ -220,6 +237,43 @@
                     <span class="fire-icon">🔥</span>
                     <span class="fire-label">FIRE LASER!</span>
                 </button>
+            </div>
+        </section>
+
+        <!-- 4.5. CONTROLLER SCREEN: POPCAT BATTLE (รัวนิ้วเคาะแมวอ้าปาก) -->
+        <section id="screen-controller-popcat" class="screen">
+            <div class="game-header">
+                <div class="room-indicator">ผู้เล่น: <span class="my-nickname-span">-</span></div>
+                <div class="game-state-text" id="popcat-player-announcement">เตรียมรัวนิ้วเคาะแมว PopCat!</div>
+                <div class="game-timer" id="popcat-player-timer">60s</div>
+            </div>
+
+            <div class="card" style="padding: 10px; margin-bottom: 8px;">
+                <div class="controller-stats" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="stat-box">
+                        <span class="stat-label">ความเร็วเคาะ</span>
+                        <span class="stat-val" id="popcat-player-pps" style="color: var(--neon-gold);">0 <small>pps</small></span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">อันดับสด</span>
+                        <span class="stat-val" id="popcat-player-rank"># -</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">จำนวนครั้งที่เคาะ</span>
+                        <span class="stat-val" id="popcat-player-score" style="color: var(--accent);">0</span>
+                    </div>
+                </div>
+                <div id="popcat-tier-badge" class="popcat-tier-badge">🐱 ขั้น 1: เคาะเปิดปากปกติ (เป้าหมาย 100 ครั้งเพื่อเปลี่ยนร่าง!)</div>
+            </div>
+
+            <!-- พื้นที่เคาะแมวยักษ์ (Touch/Click Optimized) -->
+            <div class="popcat-interactive-area" id="popcat-interactive-area">
+                <div class="popcat-img-wrapper" id="popcat-img-wrapper">
+                    <img id="popcat-img" src="cat_normal.png" alt="PopCat" draggable="false">
+                </div>
+                <div class="popcat-touch-hint" id="popcat-touch-hint">👆 แตะหรือรัวหลายนิ้วที่ตัวแมวเพื่อ POP!</div>
+                <!-- เลเยอร์ตัวเลขคะแนนลอย -->
+                <div id="popcat-floating-layer" class="popcat-floating-layer"></div>
             </div>
         </section>
 
